@@ -6,4 +6,8 @@ license.workspace = true
 authors.workspace = true
 description = "Core pure-Rust library for DSS (2017/2021) deposit-channel pass-through and JMPS (2023) bank run solvency"
 
+[[example]]
+name = "phd_replication"
+path = "../../examples/phd_replication.rs"
+
 [dependencies]

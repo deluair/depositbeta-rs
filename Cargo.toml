@@ -1,0 +1,16 @@
+[workspace]
+members = ["crates/depositbeta-core", "crates/depositbeta-cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Md Deluair Hossen"]
+description = "Bank deposit beta, deposit-channel pass-through (DSS 2017/2021), and uninsured-deposit run solvency (JMPS 2023) in pure base Rust"
+readme = "README.md"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1

@@ -1,0 +1,2648 @@
+{
+  "engine": "python",
+  "python_version": "3.12.3",
+  "numpy_version": "2.6.0",
+  "pandas_version": "3.1.2",
+  "statsmodels_version": "0.15.0",
+  "peak_rss_mb": 285.984375,
+  "total_wall_ms": 1238.2105870055966,
+  "parity": {
+    "dss": {
+      "asym_bank_reghdfe": {
+        "spec": "asym-bank",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 130,
+        "r2_full": 0.7256628417347581,
+        "r2_within": 0.29627395249243527,
+        "adj_r2_within": 0.29555069858954985,
+        "rss": 0.051431758256645324,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_lag0",
+            "estimate": 0.2898474000457791,
+            "std_error": 0.20970468648998317,
+            "t_stat": 1.3821693968657398,
+            "p_value": 0.17478510915722253,
+            "ci_lower": -0.13432036520666546,
+            "ci_upper": 0.7140151652982236
+          },
+          {
+            "name": "delta_r_cut_lag0",
+            "estimate": 1.0384289301148013,
+            "std_error": 0.23061006415566462,
+            "t_stat": 4.502964490803182,
+            "p_value": 5.923846680350413e-05,
+            "ci_lower": 0.5719760472780435,
+            "ci_upper": 1.504881812951559
+          },
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.19204521259417368,
+            "std_error": 0.0446506770223348,
+            "t_stat": -4.301059365754082,
+            "p_value": 0.00011019181484129526,
+            "ci_lower": -0.28235973158074434,
+            "ci_upper": -0.10173069360760303
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.36122289014193776,
+            "std_error": 0.08145091868244977,
+            "t_stat": -4.434853479679296,
+            "p_value": 7.30941194107228e-05,
+            "ci_lower": -0.5259729237895815,
+            "ci_upper": -0.19647285649429402
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.002157371639445447,
+            "std_error": 0.00229868629049315,
+            "t_stat": -0.9385237334767478,
+            "p_value": 0.35375171798502814,
+            "ci_lower": -0.006806903527238925,
+            "ci_upper": 0.0024921602483480307
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0008008008008007,
+          "min_eigenvalue_raw": -0.0009463108388669467,
+          "psd_projected": true,
+          "matrix": [
+            [
+              0.04397605553586213,
+              -0.0309221631278941,
+              0.00676709232494278,
+              -0.010277750442674965,
+              -6.003351007336537e-05
+            ],
+            [
+              -0.0309221631278941,
+              0.05318100168987975,
+              -0.010186689506540295,
+              0.017918555107522195,
+              9.909222131165819e-05
+            ],
+            [
+              0.00676709232494278,
+              -0.010186689506540295,
+              0.001993682958552857,
+              -0.003522371652277048,
+              -1.0680867394413473e-05
+            ],
+            [
+              -0.010277750442674965,
+              0.017918555107522195,
+              -0.003522371652277048,
+              0.006634252154215046,
+              -1.9213597662240377e-05
+            ],
+            [
+              -6.003351007336537e-05,
+              9.909222131165819e-05,
+              -1.0680867394413473e-05,
+              -1.9213597662240377e-05,
+              5.283958662101157e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 3.1553707015662343e-16
+        },
+        "wald_tests": {
+          "baseline_symmetry": {
+            "label": "H0: sum(beta_hike) = sum(beta_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": -0.7485815300690222,
+            "contrast_se": 0.3987497755253664,
+            "wald_chi2": 3.5243360459537922,
+            "f_stat": 3.5243360459537922,
+            "p_value_f": 0.06796836225952341,
+            "p_value_chi2": 0.06047404206690436
+          },
+          "joint_lag_symmetry": {
+            "label": "H0: beta_hike_l = beta_cut_l for all l",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": -0.7485815300690222,
+            "contrast_se": 0.3987497755253664,
+            "wald_chi2": 3.5243360459537922,
+            "f_stat": 3.5243360459537922,
+            "p_value_f": 0.06796836225952341,
+            "p_value_chi2": 0.06047404206690436
+          },
+          "hhi_symmetry": {
+            "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": 0.16917767754776408,
+            "contrast_se": 0.12519056840402154,
+            "wald_chi2": 1.8261771101499922,
+            "f_stat": 1.8261771101499922,
+            "p_value_f": 0.18436702722866435,
+            "p_value_chi2": 0.17657975432363662
+          }
+        },
+        "pass_through_summary": [
+          {
+            "hhi_level": 0.18838886021104434,
+            "hike_beta": 0.253668221336175,
+            "hike_se": 0.21586222848648456,
+            "cut_beta": 0.9703785615588224,
+            "cut_se": 0.24529118624896593,
+            "asymmetry_wedge": -0.7167103402226473,
+            "asymmetry_se": 0.42020133212879107
+          },
+          {
+            "hhi_level": 0.3138084646560178,
+            "hike_beta": 0.2295819867370629,
+            "hike_se": 0.22004437432205187,
+            "cut_beta": 0.9250741295607504,
+            "cut_se": 0.2551084145951766,
+            "asymmetry_wedge": -0.6954921428236874,
+            "asymmetry_se": 0.4346052478777335
+          },
+          {
+            "hhi_level": 0.4433436726646847,
+            "hike_beta": 0.20470537017660795,
+            "hike_se": 0.22442864400947987,
+            "cut_beta": 0.8782830473487226,
+            "cut_se": 0.2652793696742087,
+            "asymmetry_wedge": -0.6735776771721146,
+            "asymmetry_se": 0.44957303762287526
+          }
+        ]
+      },
+      "asym_bank_fixest": {
+        "spec": "asym-bank",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 130,
+        "r2_full": 0.7256628417347581,
+        "r2_within": 0.29627395249243527,
+        "adj_r2_within": 0.29555069858954985,
+        "rss": 0.051431758256645324,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_lag0",
+            "estimate": 0.2898474000457791,
+            "std_error": 0.20955504957005705,
+            "t_stat": 1.3831563622086769,
+            "p_value": 0.17448464827299154,
+            "ci_lower": -0.13401769596742863,
+            "ci_upper": 0.7137124960589868
+          },
+          {
+            "name": "delta_r_cut_lag0",
+            "estimate": 1.0384289301148013,
+            "std_error": 0.23058226626672707,
+            "t_stat": 4.503507346543268,
+            "p_value": 5.913913322551137e-05,
+            "ci_lower": 0.5720322738155939,
+            "ci_upper": 1.5048255864140088
+          },
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.19204521259417368,
+            "std_error": 0.044365000905838996,
+            "t_stat": -4.328754844427335,
+            "p_value": 0.00010124329568280453,
+            "ci_lower": -0.2817818970938369,
+            "ci_upper": -0.10230852809451046
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.36122289014193776,
+            "std_error": 0.07814764740428225,
+            "t_stat": -4.622313046395608,
+            "p_value": 4.0914497900072925e-05,
+            "ci_lower": -0.5192914269688138,
+            "ci_upper": -0.2031543533150617
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.002157371639445447,
+            "std_error": 0.002891695626233663,
+            "t_stat": -0.746057648624434,
+            "p_value": 0.460106155711104,
+            "ci_lower": -0.008006378126138292,
+            "ci_upper": 0.003691634847247398
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0008008008008007,
+          "min_eigenvalue_raw": -0.00153856736894909,
+          "psd_projected": true,
+          "matrix": [
+            [
+              0.04391331880030907,
+              -0.030879586095598065,
+              0.006909506542067364,
+              -0.010398758160261774,
+              -6.028537832679812e-05
+            ],
+            [
+              -0.030879586095598065,
+              0.053168181516699824,
+              -0.010123062444503342,
+              0.01801908363227503,
+              8.236183073612703e-05
+            ],
+            [
+              0.006909506542067364,
+              -0.010123062444503342,
+              0.001968253305375095,
+              -0.0034281616935712654,
+              -1.5965683525317246e-05
+            ],
+            [
+              -0.010398758160261774,
+              0.01801908363227503,
+              -0.0034281616935712654,
+              0.006107054794824022,
+              2.704138725063845e-05
+            ],
+            [
+              -6.028537832679812e-05,
+              8.236183073612703e-05,
+              -1.5965683525317246e-05,
+              2.704138725063845e-05,
+              8.361903594778897e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 3.1553707015662343e-16
+        },
+        "wald_tests": {
+          "baseline_symmetry": {
+            "label": "H0: sum(beta_hike) = sum(beta_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": -0.7485815300690222,
+            "contrast_se": 0.3985482060029941,
+            "wald_chi2": 3.527901879989408,
+            "f_stat": 3.527901879989408,
+            "p_value_f": 0.06783506650388359,
+            "p_value_chi2": 0.060344104176480645
+          },
+          "joint_lag_symmetry": {
+            "label": "H0: beta_hike_l = beta_cut_l for all l",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": -0.7485815300690222,
+            "contrast_se": 0.3985482060029941,
+            "wald_chi2": 3.527901879989408,
+            "f_stat": 3.527901879989408,
+            "p_value_f": 0.06783506650388359,
+            "p_value_chi2": 0.060344104176480645
+          },
+          "hhi_symmetry": {
+            "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": 0.16917767754776408,
+            "contrast_se": 0.12219505508547246,
+            "wald_chi2": 1.9168090643489886,
+            "f_stat": 1.9168090643489886,
+            "p_value_f": 0.1740796701807331,
+            "p_value_chi2": 0.16620885429714874
+          }
+        },
+        "pass_through_summary": [
+          {
+            "hhi_level": 0.18838886021104434,
+            "hike_beta": 0.253668221336175,
+            "hike_se": 0.21583910894012864,
+            "cut_beta": 0.9703785615588224,
+            "cut_se": 0.24530412218543124,
+            "asymmetry_wedge": -0.7167103402226473,
+            "asymmetry_se": 0.4201134414539372
+          },
+          {
+            "hhi_level": 0.3138084646560178,
+            "hike_beta": 0.2295819867370629,
+            "hike_se": 0.2200992214993958,
+            "cut_beta": 0.9250741295607504,
+            "cut_se": 0.25510519452065566,
+            "asymmetry_wedge": -0.6954921428236874,
+            "asymmetry_se": 0.43455324576393967
+          },
+          {
+            "hhi_level": 0.4433436726646847,
+            "hike_beta": 0.20470537017660795,
+            "hike_se": 0.22455903034684177,
+            "cut_beta": 0.8782830473487226,
+            "cut_se": 0.2652278994130047,
+            "asymmetry_wedge": -0.6735776771721146,
+            "asymmetry_se": 0.44952846705111127
+          }
+        ]
+      },
+      "asym_twfe_reghdfe": {
+        "spec": "asym-twfe",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 169,
+        "r2_full": 0.839732977834885,
+        "r2_within": 0.003252586183988382,
+        "adj_r2_within": 0.0026332319500513846,
+        "rss": 0.030046293373568733,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.20505946047727935,
+            "std_error": 0.13897355194978273,
+            "t_stat": -1.4755286714653186,
+            "p_value": 0.1480989748025946,
+            "ci_lower": -0.48616000213136196,
+            "ci_upper": 0.07604108117680325
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.34383128509146527,
+            "std_error": 0.1851799367062741,
+            "t_stat": -1.856741562866167,
+            "p_value": 0.07091300797182166,
+            "ci_lower": -0.718393061640228,
+            "ci_upper": 0.03073049145729745
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.0007373583630668639,
+            "std_error": 0.0014251141474761605,
+            "t_stat": -0.517403019521423,
+            "p_value": 0.607797267521463,
+            "ci_lower": -0.0036199238091828233,
+            "ci_upper": 0.0021452070830490955
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0004002401440864,
+          "min_eigenvalue_raw": 1.848968278979158e-06,
+          "psd_projected": false,
+          "matrix": [
+            [
+              0.01931364814153896,
+              -0.018867787975028992,
+              -4.283948453557567e-05
+            ],
+            [
+              -0.018867787975028992,
+              0.034291608958539686,
+              7.898504216089838e-05
+            ],
+            [
+              -4.283948453557567e-05,
+              7.898504216089838e-05,
+              2.0309503333367035e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 1.1166421898686023e-17
+        },
+        "wald_tests": {
+          "baseline_symmetry": null,
+          "joint_lag_symmetry": null,
+          "hhi_symmetry": {
+            "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": 0.1387718246141859,
+            "contrast_se": 0.30222645987758356,
+            "wald_chi2": 0.21083253418742026,
+            "f_stat": 0.21083253418742026,
+            "p_value_f": 0.648664737526772,
+            "p_value_chi2": 0.6461156534348711
+          }
+        },
+        "pass_through_summary": []
+      },
+      "asym_twfe_fixest": {
+        "spec": "asym-twfe",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 169,
+        "r2_full": 0.839732977834885,
+        "r2_within": 0.003252586183988382,
+        "adj_r2_within": 0.0026332319500513846,
+        "rss": 0.030046293373568733,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.20505946047727935,
+            "std_error": 0.1386935208822437,
+            "t_stat": -1.4785078579941955,
+            "p_value": 0.14730375766541245,
+            "ci_lower": -0.4855935858337226,
+            "ci_upper": 0.07547466487916388
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.34383128509146527,
+            "std_error": 0.18458827281504928,
+            "t_stat": -1.862693007783716,
+            "p_value": 0.07005048710807102,
+            "ci_lower": -0.7171963084597339,
+            "ci_upper": 0.02953373827680339
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.0007373583630668639,
+            "std_error": 0.00142091587846185,
+            "t_stat": -0.5189317497564028,
+            "p_value": 0.6067407086146417,
+            "ci_lower": -0.0036114320085677055,
+            "ci_upper": 0.0021367152824339776
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0004002401440864,
+          "min_eigenvalue_raw": 1.8402608396962432e-06,
+          "psd_projected": false,
+          "matrix": [
+            [
+              0.019235892734713374,
+              -0.0188107424552691,
+              -4.219059148690063e-05
+            ],
+            [
+              -0.0188107424552691,
+              0.03407283046084306,
+              7.801845224915163e-05
+            ],
+            [
+              -4.219059148690063e-05,
+              7.801845224915163e-05,
+              2.019001933665011e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 1.1166421898686023e-17
+        },
+        "wald_tests": {
+          "baseline_symmetry": null,
+          "joint_lag_symmetry": null,
+          "hhi_symmetry": {
+            "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+            "num_restrictions": 1,
+            "denom_df": 39.0,
+            "contrast_value": 0.1387718246141859,
+            "contrast_se": 0.3015463614539141,
+            "wald_chi2": 0.21178461710195545,
+            "f_stat": 0.21178461710195545,
+            "p_value_f": 0.6479278378224468,
+            "p_value_chi2": 0.645372220973277
+          }
+        },
+        "pass_through_summary": []
+      },
+      "sym_bank_reghdfe": {
+        "spec": "sym-bank",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 130,
+        "r2_full": 0.716724002937287,
+        "r2_within": 0.2733441615154154,
+        "adj_r2_within": 0.2728962536634627,
+        "rss": 0.05310758007762576,
+        "coefficients": [
+          {
+            "name": "delta_r_lag0",
+            "estimate": 0.6231427257719229,
+            "std_error": 0.09630577171746313,
+            "t_stat": 6.4704608525444005,
+            "p_value": 1.1519198091487492e-07,
+            "ci_lower": 0.4283459157718771,
+            "ci_upper": 0.8179395357719687
+          },
+          {
+            "name": "delta_r_x_hhi_lag0",
+            "estimate": -0.26710233358711316,
+            "std_error": 0.0047065083159016485,
+            "t_stat": -56.75169693946309,
+            "p_value": 4.214658816691038e-39,
+            "ci_lower": -0.27662214522276496,
+            "ci_upper": -0.25758252195146136
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.0016922199194312002,
+            "std_error": 0.0019797620541728064,
+            "t_stat": -0.8547592453671164,
+            "p_value": 0.39790492078182266,
+            "ci_lower": -0.0056966666502398615,
+            "ci_upper": 0.0023122268113774606
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0004002401440864,
+          "min_eigenvalue_raw": -0.00043365830462395823,
+          "psd_projected": true,
+          "matrix": [
+            [
+              0.00927480166609612,
+              0.0004532022907759355,
+              -1.2687266045944108e-07
+            ],
+            [
+              0.0004532022907759355,
+              2.215122052765137e-05,
+              1.4744385566447565e-07
+            ],
+            [
+              -1.2687266045944108e-07,
+              1.4744385566447565e-07,
+              3.91945779114253e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 3.1553707015662343e-16
+        },
+        "wald_tests": {
+          "baseline_symmetry": null,
+          "joint_lag_symmetry": null,
+          "hhi_symmetry": null
+        },
+        "pass_through_summary": [
+          {
+            "hhi_level": 0.18838886021104434,
+            "hike_beta": 0.5728236215877365,
+            "hike_se": 0.09719230600698003,
+            "cut_beta": null,
+            "cut_se": null,
+            "asymmetry_wedge": null,
+            "asymmetry_se": null
+          },
+          {
+            "hhi_level": 0.3138084646560178,
+            "hike_beta": 0.5393237525629114,
+            "hike_se": 0.09778251609720483,
+            "cut_beta": null,
+            "cut_se": null,
+            "asymmetry_wedge": null,
+            "asymmetry_se": null
+          },
+          {
+            "hhi_level": 0.4433436726646847,
+            "hike_beta": 0.5047245962221043,
+            "hike_se": 0.09839209472619422,
+            "cut_beta": null,
+            "cut_se": null,
+            "asymmetry_wedge": null,
+            "asymmetry_se": null
+          }
+        ]
+      },
+      "sym_twfe_reghdfe": {
+        "spec": "sym-twfe",
+        "n_obs": 5000,
+        "dropped_singletons": 0,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "connected_components": 1,
+        "absorbed_fe_dof": 169,
+        "r2_full": 0.8397259337628971,
+        "r2_within": 0.0032087770432071006,
+        "adj_r2_within": 0.002795941581224648,
+        "rss": 0.030047613971222777,
+        "coefficients": [
+          {
+            "name": "delta_r_x_hhi_lag0",
+            "estimate": -0.26660731648240354,
+            "std_error": 0.058730174858180814,
+            "t_stat": -4.539528736738752,
+            "p_value": 5.290117301648226e-05,
+            "ci_lower": -0.3854003079002171,
+            "ci_upper": -0.14781432506458997
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.0005275972925406925,
+            "std_error": 0.0013743988585256065,
+            "t_stat": -0.3838749495955455,
+            "p_value": 0.703156081425779,
+            "ci_lower": -0.0033075813841893253,
+            "ci_upper": 0.0022523867991079403
+          }
+        ],
+        "vcov": {
+          "n_bank_clusters": 130,
+          "n_time_clusters": 40,
+          "n_intersection_clusters": 5000,
+          "inference_df": 39.0,
+          "dof_multiplier": 1.0002000800320128,
+          "min_eigenvalue_raw": 1.8771912087222047e-06,
+          "psd_projected": false,
+          "matrix": [
+            [
+              0.003449233438872494,
+              6.372860489456271e-06
+            ],
+            [
+              6.372860489456271e-06,
+              1.8889722223164903e-06
+            ]
+          ]
+        },
+        "projection": {
+          "max_iterations_used": 1,
+          "max_orthogonality_residual": 1.022419858212124e-17
+        },
+        "wald_tests": {
+          "baseline_symmetry": null,
+          "joint_lag_symmetry": null,
+          "hhi_symmetry": null
+        },
+        "pass_through_summary": []
+      }
+    },
+    "jmps": {
+      "n_banks": 500,
+      "grids": {
+        "modified_duration": [
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 27243602.214012876,
+            "total_htm_loss": 6985932.988488106,
+            "total_afs_loss": 5621554.0407605935,
+            "total_loan_loss": 14636115.18476418,
+            "total_unrecognized_loss": 27243602.214012876,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06879014984471425
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 27243602.214012876,
+            "total_htm_loss": 6985932.988488106,
+            "total_afs_loss": 5621554.0407605935,
+            "total_loan_loss": 14636115.18476418,
+            "total_unrecognized_loss": 27243602.214012876,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06879014984471425
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 27243602.214012876,
+            "total_htm_loss": 6985932.988488106,
+            "total_afs_loss": 5621554.0407605935,
+            "total_loan_loss": 14636115.18476418,
+            "total_unrecognized_loss": 27243602.214012876,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06879014984471425
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 54487204.42802575,
+            "total_htm_loss": 13971865.976976212,
+            "total_afs_loss": 11243108.081521187,
+            "total_loan_loss": 29272230.36952836,
+            "total_unrecognized_loss": 54487204.42802575,
+            "n_mtm_insolvent": 27,
+            "mtm_insolvent_asset_share": 0.05151688151880819,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03316551303690827
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 54487204.42802575,
+            "total_htm_loss": 13971865.976976212,
+            "total_afs_loss": 11243108.081521187,
+            "total_loan_loss": 29272230.36952836,
+            "total_unrecognized_loss": 54487204.42802575,
+            "n_mtm_insolvent": 27,
+            "mtm_insolvent_asset_share": 0.05151688151880819,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03316551303690827
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 54487204.42802575,
+            "total_htm_loss": 13971865.976976212,
+            "total_afs_loss": 11243108.081521187,
+            "total_loan_loss": 29272230.36952836,
+            "total_unrecognized_loss": 54487204.42802575,
+            "n_mtm_insolvent": 27,
+            "mtm_insolvent_asset_share": 0.05151688151880819,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03316551303690827
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 81730806.64203863,
+            "total_htm_loss": 20957798.965464316,
+            "total_afs_loss": 16864662.12228178,
+            "total_loan_loss": 43908345.554292545,
+            "total_unrecognized_loss": 81730806.64203863,
+            "n_mtm_insolvent": 273,
+            "mtm_insolvent_asset_share": 0.5699218404434394,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.005293281210689389
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 81730806.64203863,
+            "total_htm_loss": 20957798.965464316,
+            "total_afs_loss": 16864662.12228178,
+            "total_loan_loss": 43908345.554292545,
+            "total_unrecognized_loss": 81730806.64203863,
+            "n_mtm_insolvent": 273,
+            "mtm_insolvent_asset_share": 0.5699218404434394,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.005293281210689389
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 81730806.64203863,
+            "total_htm_loss": 20957798.965464316,
+            "total_afs_loss": 16864662.12228178,
+            "total_loan_loss": 43908345.554292545,
+            "total_unrecognized_loss": 81730806.64203863,
+            "n_mtm_insolvent": 273,
+            "mtm_insolvent_asset_share": 0.5699218404434394,
+            "n_run_insolvent": 1,
+            "run_insolvent_asset_share": 6.522126927537494e-05,
+            "total_insured_shortfall": 679.8775404322732,
+            "uninsured_deposits_at_insolvent_banks": 36959.13846216932,
+            "system_mtm_equity_ratio": -0.005293281210689389
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 108974408.8560515,
+            "total_htm_loss": 27943731.953952424,
+            "total_afs_loss": 22486216.163042374,
+            "total_loan_loss": 58544460.73905672,
+            "total_unrecognized_loss": 108974408.8560515,
+            "n_mtm_insolvent": 470,
+            "mtm_insolvent_asset_share": 0.9563950113554028,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04693845542619153
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 108974408.8560515,
+            "total_htm_loss": 27943731.953952424,
+            "total_afs_loss": 22486216.163042374,
+            "total_loan_loss": 58544460.73905672,
+            "total_unrecognized_loss": 108974408.8560515,
+            "n_mtm_insolvent": 470,
+            "mtm_insolvent_asset_share": 0.9563950113554028,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04693845542619153
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 108974408.8560515,
+            "total_htm_loss": 27943731.953952424,
+            "total_afs_loss": 22486216.163042374,
+            "total_loan_loss": 58544460.73905672,
+            "total_unrecognized_loss": 108974408.8560515,
+            "n_mtm_insolvent": 470,
+            "mtm_insolvent_asset_share": 0.9563950113554028,
+            "n_run_insolvent": 22,
+            "run_insolvent_asset_share": 0.060518005644819566,
+            "total_insured_shortfall": 588729.4125221729,
+            "uninsured_deposits_at_insolvent_banks": 20962914.405308295,
+            "system_mtm_equity_ratio": -0.04693845542619153
+          }
+        ],
+        "duration_convexity": [
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 1,
+            "run_insolvent_asset_share": 6.522126927537494e-05,
+            "total_insured_shortfall": 440.36630285040883,
+            "uninsured_deposits_at_insolvent_banks": 36959.13846216932,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 12,
+            "run_insolvent_asset_share": 0.04564122108266347,
+            "total_insured_shortfall": 271846.01907969196,
+            "uninsured_deposits_at_insolvent_banks": 14774606.894941986,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          }
+        ],
+        "exact_zero_coupon": [
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 30156240.07054159,
+            "total_htm_loss": 7556367.258914243,
+            "total_afs_loss": 6144355.631631751,
+            "total_loan_loss": 16455517.179995596,
+            "total_unrecognized_loss": 30156240.07054159,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06510731679048228
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 30156240.07054159,
+            "total_htm_loss": 7556367.258914243,
+            "total_afs_loss": 6144355.631631751,
+            "total_loan_loss": 16455517.179995596,
+            "total_unrecognized_loss": 30156240.07054159,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06510731679048228
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 30156240.07054159,
+            "total_htm_loss": 7556367.258914243,
+            "total_afs_loss": 6144355.631631751,
+            "total_loan_loss": 16455517.179995596,
+            "total_unrecognized_loss": 30156240.07054159,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.06510731679048228
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 58451850.736004755,
+            "total_htm_loss": 14511198.877000917,
+            "total_afs_loss": 11919517.632566132,
+            "total_loan_loss": 32021134.22643771,
+            "total_unrecognized_loss": 58451850.736004755,
+            "n_mtm_insolvent": 39,
+            "mtm_insolvent_asset_share": 0.07627109557046652,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.027752743586178123
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 58451850.736004755,
+            "total_htm_loss": 14511198.877000917,
+            "total_afs_loss": 11919517.632566132,
+            "total_loan_loss": 32021134.22643771,
+            "total_unrecognized_loss": 58451850.736004755,
+            "n_mtm_insolvent": 39,
+            "mtm_insolvent_asset_share": 0.07627109557046652,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.027752743586178123
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 58451850.736004755,
+            "total_htm_loss": 14511198.877000917,
+            "total_afs_loss": 11919517.632566132,
+            "total_loan_loss": 32021134.22643771,
+            "total_unrecognized_loss": 58451850.736004755,
+            "n_mtm_insolvent": 39,
+            "mtm_insolvent_asset_share": 0.07627109557046652,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.027752743586178123
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 85022090.07458363,
+            "total_htm_loss": 20917736.831100896,
+            "total_afs_loss": 17351089.768518947,
+            "total_loan_loss": 46753263.4749638,
+            "total_unrecognized_loss": 85022090.07458363,
+            "n_mtm_insolvent": 320,
+            "mtm_insolvent_asset_share": 0.6852111185363036,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.01014760928640495
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 85022090.07458363,
+            "total_htm_loss": 20917736.831100896,
+            "total_afs_loss": 17351089.768518947,
+            "total_loan_loss": 46753263.4749638,
+            "total_unrecognized_loss": 85022090.07458363,
+            "n_mtm_insolvent": 320,
+            "mtm_insolvent_asset_share": 0.6852111185363036,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.01014760928640495
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 85022090.07458363,
+            "total_htm_loss": 20917736.831100896,
+            "total_afs_loss": 17351089.768518947,
+            "total_loan_loss": 46753263.4749638,
+            "total_unrecognized_loss": 85022090.07458363,
+            "n_mtm_insolvent": 320,
+            "mtm_insolvent_asset_share": 0.6852111185363036,
+            "n_run_insolvent": 3,
+            "run_insolvent_asset_share": 0.0022243071962540347,
+            "total_insured_shortfall": 2273.3807053881756,
+            "uninsured_deposits_at_insolvent_banks": 1254019.2264591365,
+            "system_mtm_equity_ratio": -0.01014760928640495
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 109990950.36981976,
+            "total_htm_loss": 26824048.57206057,
+            "total_afs_loss": 22462669.59261058,
+            "total_loan_loss": 60704232.205148615,
+            "total_unrecognized_loss": 109990950.36981976,
+            "n_mtm_insolvent": 476,
+            "mtm_insolvent_asset_share": 0.9628297127723814,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04855924063168966
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 109990950.36981976,
+            "total_htm_loss": 26824048.57206057,
+            "total_afs_loss": 22462669.59261058,
+            "total_loan_loss": 60704232.205148615,
+            "total_unrecognized_loss": 109990950.36981976,
+            "n_mtm_insolvent": 476,
+            "mtm_insolvent_asset_share": 0.9628297127723814,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04855924063168966
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 109990950.36981976,
+            "total_htm_loss": 26824048.57206057,
+            "total_afs_loss": 22462669.59261058,
+            "total_loan_loss": 60704232.205148615,
+            "total_unrecognized_loss": 109990950.36981976,
+            "n_mtm_insolvent": 476,
+            "mtm_insolvent_asset_share": 0.9628297127723814,
+            "n_run_insolvent": 23,
+            "run_insolvent_asset_share": 0.060777207497292436,
+            "total_insured_shortfall": 558743.0880793479,
+            "uninsured_deposits_at_insolvent_banks": 21005270.10871103,
+            "system_mtm_equity_ratio": -0.04855924063168966
+          }
+        ],
+        "exact_par_coupon": [
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 28584520.41542302,
+            "total_htm_loss": 7142021.950517774,
+            "total_afs_loss": 5928985.222381167,
+            "total_loan_loss": 15513513.24252408,
+            "total_unrecognized_loss": 28584520.41542302,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0670982604411903
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 28584520.41542302,
+            "total_htm_loss": 7142021.950517774,
+            "total_afs_loss": 5928985.222381167,
+            "total_loan_loss": 15513513.24252408,
+            "total_unrecognized_loss": 28584520.41542302,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0670982604411903
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 28584520.41542302,
+            "total_htm_loss": 7142021.950517774,
+            "total_afs_loss": 5928985.222381167,
+            "total_loan_loss": 15513513.24252408,
+            "total_unrecognized_loss": 28584520.41542302,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0670982604411903
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 55546062.03963903,
+            "total_htm_loss": 13752895.909936935,
+            "total_afs_loss": 11529772.99281605,
+            "total_loan_loss": 30263393.136886045,
+            "total_unrecognized_loss": 55546062.03963903,
+            "n_mtm_insolvent": 29,
+            "mtm_insolvent_asset_share": 0.051675347793878085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03172580551319528
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 55546062.03963903,
+            "total_htm_loss": 13752895.909936935,
+            "total_afs_loss": 11529772.99281605,
+            "total_loan_loss": 30263393.136886045,
+            "total_unrecognized_loss": 55546062.03963903,
+            "n_mtm_insolvent": 29,
+            "mtm_insolvent_asset_share": 0.051675347793878085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03172580551319528
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 55546062.03963903,
+            "total_htm_loss": 13752895.909936935,
+            "total_afs_loss": 11529772.99281605,
+            "total_loan_loss": 30263393.136886045,
+            "total_unrecognized_loss": 55546062.03963903,
+            "n_mtm_insolvent": 29,
+            "mtm_insolvent_asset_share": 0.051675347793878085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03172580551319528
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 80989053.7127724,
+            "total_htm_loss": 19875099.59312049,
+            "total_afs_loss": 16822318.70606521,
+            "total_loan_loss": 44291635.4135867,
+            "total_unrecognized_loss": 80989053.7127724,
+            "n_mtm_insolvent": 268,
+            "mtm_insolvent_asset_share": 0.5710612100857475,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.004205701859520987
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 80989053.7127724,
+            "total_htm_loss": 19875099.59312049,
+            "total_afs_loss": 16822318.70606521,
+            "total_loan_loss": 44291635.4135867,
+            "total_unrecognized_loss": 80989053.7127724,
+            "n_mtm_insolvent": 268,
+            "mtm_insolvent_asset_share": 0.5710612100857475,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.004205701859520987
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 80989053.7127724,
+            "total_htm_loss": 19875099.59312049,
+            "total_afs_loss": 16822318.70606521,
+            "total_loan_loss": 44291635.4135867,
+            "total_unrecognized_loss": 80989053.7127724,
+            "n_mtm_insolvent": 268,
+            "mtm_insolvent_asset_share": 0.5710612100857475,
+            "n_run_insolvent": 1,
+            "run_insolvent_asset_share": 6.522126927537494e-05,
+            "total_insured_shortfall": 354.4418191102013,
+            "uninsured_deposits_at_insolvent_banks": 36959.13846216932,
+            "system_mtm_equity_ratio": -0.004205701859520987
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 105010465.11656022,
+            "total_htm_loss": 25547499.035226867,
+            "total_afs_loss": 21825262.45545659,
+            "total_loan_loss": 57637703.62587677,
+            "total_unrecognized_loss": 105010465.11656022,
+            "n_mtm_insolvent": 459,
+            "mtm_insolvent_asset_share": 0.9383881882167985,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04066587600838104
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 105010465.11656022,
+            "total_htm_loss": 25547499.035226867,
+            "total_afs_loss": 21825262.45545659,
+            "total_loan_loss": 57637703.62587677,
+            "total_unrecognized_loss": 105010465.11656022,
+            "n_mtm_insolvent": 459,
+            "mtm_insolvent_asset_share": 0.9383881882167985,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.04066587600838104
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 105010465.11656022,
+            "total_htm_loss": 25547499.035226867,
+            "total_afs_loss": 21825262.45545659,
+            "total_loan_loss": 57637703.62587677,
+            "total_unrecognized_loss": 105010465.11656022,
+            "n_mtm_insolvent": 459,
+            "mtm_insolvent_asset_share": 0.9383881882167985,
+            "n_run_insolvent": 13,
+            "run_insolvent_asset_share": 0.04584575766062988,
+            "total_insured_shortfall": 193485.08338113045,
+            "uninsured_deposits_at_insolvent_banks": 14847258.128993696,
+            "system_mtm_equity_ratio": -0.04066587600838104
+          }
+        ],
+        "duration_convexity_haircut10_senior": [
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.01,
+            "rate_shock_bps": 100.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 26859921.110661715,
+            "total_htm_loss": 6935582.883544497,
+            "total_afs_loss": 5598095.398952914,
+            "total_loan_loss": 14326242.828164304,
+            "total_unrecognized_loss": 26859921.110661715,
+            "n_mtm_insolvent": 0,
+            "mtm_insolvent_asset_share": 0.0,
+            "n_run_insolvent": 10,
+            "run_insolvent_asset_share": 0.015777751186935772,
+            "total_insured_shortfall": 166984.18858227908,
+            "uninsured_deposits_at_insolvent_banks": 8634996.75461034,
+            "system_mtm_equity_ratio": 0.0692731268402722
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.02,
+            "rate_shock_bps": 200.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 52952480.0146211,
+            "total_htm_loss": 13770465.557201775,
+            "total_afs_loss": 11149273.51429047,
+            "total_loan_loss": 28032740.943128858,
+            "total_unrecognized_loss": 52952480.0146211,
+            "n_mtm_insolvent": 25,
+            "mtm_insolvent_asset_share": 0.04616115188780085,
+            "n_run_insolvent": 23,
+            "run_insolvent_asset_share": 0.04974752153095701,
+            "total_insured_shortfall": 1210925.7477081388,
+            "uninsured_deposits_at_insolvent_banks": 24045754.935678415,
+            "system_mtm_equity_ratio": 0.03524466362222892
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.03,
+            "rate_shock_bps": 300.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 78277676.71187817,
+            "total_htm_loss": 20504648.020971835,
+            "total_afs_loss": 16653534.346012669,
+            "total_loan_loss": 41119494.344893664,
+            "total_unrecognized_loss": 78277676.71187817,
+            "n_mtm_insolvent": 235,
+            "mtm_insolvent_asset_share": 0.5250134186117092,
+            "n_run_insolvent": 106,
+            "run_insolvent_asset_share": 0.23758666005044532,
+            "total_insured_shortfall": 4789678.605533868,
+            "uninsured_deposits_at_insolvent_banks": 77906114.16709922,
+            "system_mtm_equity_ratio": -0.00025014679127571273
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 0.5,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 0,
+            "run_insolvent_asset_share": 0.0,
+            "total_insured_shortfall": 0.0,
+            "uninsured_deposits_at_insolvent_banks": 0.0,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          },
+          {
+            "rate_shock_decimal": 0.04,
+            "rate_shock_bps": 400.0,
+            "run_fraction": 1.0,
+            "n_banks": 500,
+            "total_book_assets": 766621081.6733998,
+            "total_mtm_loss": 102835511.2024329,
+            "total_htm_loss": 27138130.274854675,
+            "total_afs_loss": 22110877.89411951,
+            "total_loan_loss": 53586503.03345872,
+            "total_unrecognized_loss": 102835511.2024329,
+            "n_mtm_insolvent": 444,
+            "mtm_insolvent_asset_share": 0.8904361394956677,
+            "n_run_insolvent": 287,
+            "run_insolvent_asset_share": 0.613219930260429,
+            "total_insured_shortfall": 16193912.419667782,
+            "uninsured_deposits_at_insolvent_banks": 164699543.37755537,
+            "system_mtm_equity_ratio": -0.03725603942709286
+          }
+        ]
+      },
+      "thresholds": {
+        "n_banks": 500,
+        "n_mtm_breach_within_bound": 500,
+        "median_critical_shock_mtm_bps": 306.2110409510982,
+        "n_run50_breach_within_bound": 456,
+        "median_critical_shock_run50_bps": 1247.7028723422518,
+        "n_run100_breach_within_bound": 500,
+        "median_critical_shock_run100_bps": 660.2881742398351,
+        "sample_banks": [
+          {
+            "bank_id": 200000,
+            "critical_shock_mtm_equity": 0.025852682928946116,
+            "critical_shock_run_50pct": 0.09423482732229986,
+            "critical_shock_run_100pct": 0.0677323051757121
+          },
+          {
+            "bank_id": 200001,
+            "critical_shock_mtm_equity": 0.048006361396587295,
+            "critical_shock_run_50pct": 0.16276141844533232,
+            "critical_shock_run_100pct": 0.09031528489227346
+          },
+          {
+            "bank_id": 200002,
+            "critical_shock_mtm_equity": 0.01920382002267666,
+            "critical_shock_run_50pct": 0.08306907892729742,
+            "critical_shock_run_100pct": 0.04972736245506888
+          },
+          {
+            "bank_id": 200003,
+            "critical_shock_mtm_equity": 0.024017045674582647,
+            "critical_shock_run_50pct": 0.17711172445992854,
+            "critical_shock_run_100pct": 0.07639868975187221
+          },
+          {
+            "bank_id": 200004,
+            "critical_shock_mtm_equity": 0.041945530383862756,
+            "critical_shock_run_50pct": 0.14118007210670475,
+            "critical_shock_run_100pct": 0.07267642183145975
+          },
+          {
+            "bank_id": 200005,
+            "critical_shock_mtm_equity": 0.031303019815532185,
+            "critical_shock_run_50pct": 0.091991411479839,
+            "critical_shock_run_100pct": 0.0560183596330673
+          },
+          {
+            "bank_id": 200006,
+            "critical_shock_mtm_equity": 0.034506664411323176,
+            "critical_shock_run_50pct": 0.15327006087654035,
+            "critical_shock_run_100pct": 0.07915401838284104
+          },
+          {
+            "bank_id": 200007,
+            "critical_shock_mtm_equity": 0.020084970561206877,
+            "critical_shock_run_50pct": 0.09635022621189729,
+            "critical_shock_run_100pct": 0.04785790029058324
+          },
+          {
+            "bank_id": 200008,
+            "critical_shock_mtm_equity": 0.0330458601489832,
+            "critical_shock_run_50pct": 0.14347032938146548,
+            "critical_shock_run_100pct": 0.07030006968829865
+          },
+          {
+            "bank_id": 200009,
+            "critical_shock_mtm_equity": 0.04640160584032672,
+            "critical_shock_run_50pct": 0.1713043077752974,
+            "critical_shock_run_100pct": 0.0723524840308436
+          },
+          {
+            "bank_id": 200010,
+            "critical_shock_mtm_equity": 0.0312601450430773,
+            "critical_shock_run_50pct": 0.19515829412299496,
+            "critical_shock_run_100pct": 0.09335021152442624
+          },
+          {
+            "bank_id": 200011,
+            "critical_shock_mtm_equity": 0.03519178395003169,
+            "critical_shock_run_50pct": 0.15702380200457594,
+            "critical_shock_run_100pct": 0.10365941602619007
+          },
+          {
+            "bank_id": 200012,
+            "critical_shock_mtm_equity": 0.037263068013309766,
+            "critical_shock_run_50pct": 0.18734928630989012,
+            "critical_shock_run_100pct": 0.08805165681209089
+          },
+          {
+            "bank_id": 200013,
+            "critical_shock_mtm_equity": 0.03529925064700868,
+            "critical_shock_run_50pct": 0.09563836479670344,
+            "critical_shock_run_100pct": 0.060584132788016686
+          },
+          {
+            "bank_id": 200014,
+            "critical_shock_mtm_equity": 0.031886924249153084,
+            "critical_shock_run_50pct": 0.17540165945315322,
+            "critical_shock_run_100pct": 0.07351315230264284
+          },
+          {
+            "bank_id": 200015,
+            "critical_shock_mtm_equity": 0.03384757527139994,
+            "critical_shock_run_50pct": 0.22035731354128385,
+            "critical_shock_run_100pct": 0.0876461068004127
+          },
+          {
+            "bank_id": 200016,
+            "critical_shock_mtm_equity": 0.02908896700614012,
+            "critical_shock_run_50pct": 0.09895719637041528,
+            "critical_shock_run_100pct": 0.05309814236582912
+          },
+          {
+            "bank_id": 200017,
+            "critical_shock_mtm_equity": 0.026187006167919347,
+            "critical_shock_run_50pct": 0.09216488491805935,
+            "critical_shock_run_100pct": 0.05990472208474988
+          },
+          {
+            "bank_id": 200018,
+            "critical_shock_mtm_equity": 0.015453496212093777,
+            "critical_shock_run_50pct": 0.14464951196571346,
+            "critical_shock_run_100pct": 0.051800237465182954
+          },
+          {
+            "bank_id": 200019,
+            "critical_shock_mtm_equity": 0.032113509464719865,
+            "critical_shock_run_50pct": 0.22312601231025858,
+            "critical_shock_run_100pct": 0.06082154570571302
+          }
+        ]
+      }
+    }
+  },
+  "bench": {
+    "parity_dss": {
+      "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity.csv",
+      "n_rows": 5000,
+      "runs": 3,
+      "load_ms": 2.9037029889877886,
+      "cold_compute_ms": 3.6074369854759425,
+      "warm_compute_runs_ms": [
+        3.4818720014300197,
+        3.456634993199259,
+        3.4765820018947124
+      ],
+      "median_ms": 3.4765820018947124,
+      "median_compute_ms": 3.4765820018947124,
+      "median_end_to_end_ms": 6.380284990882501,
+      "key_estimates": {
+        "spec": "asym-twfe",
+        "n_obs": 5000,
+        "n_banks": 130,
+        "n_quarters": 40,
+        "r2_within": 0.003252586183988382,
+        "max_orthogonality_residual": 1.1166421898686023e-17,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.20505946047727935,
+            "std_error": 0.13897355194978273
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.34383128509146527,
+            "std_error": 0.1851799367062741
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.0007373583630668639,
+            "std_error": 0.0014251141474761605
+          }
+        ]
+      }
+    },
+    "scale_dss": {
+      "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale.csv",
+      "n_rows": 180000,
+      "runs": 3,
+      "load_ms": 24.523737985873595,
+      "cold_compute_ms": 173.44675899948925,
+      "warm_compute_runs_ms": [
+        115.74912999640219,
+        129.68688798719086,
+        130.71532899630256
+      ],
+      "median_ms": 129.68688798719086,
+      "median_compute_ms": 129.68688798719086,
+      "median_end_to_end_ms": 154.21062597306445,
+      "key_estimates": {
+        "spec": "asym-twfe",
+        "n_obs": 180000,
+        "n_banks": 4737,
+        "n_quarters": 40,
+        "r2_within": 0.002264397324093892,
+        "max_orthogonality_residual": 2.7283831565927006e-17,
+        "coefficients": [
+          {
+            "name": "delta_r_hike_x_hhi_lag0",
+            "estimate": -0.24367538538361438,
+            "std_error": 0.01966709311899381
+          },
+          {
+            "name": "delta_r_cut_x_hhi_lag0",
+            "estimate": -0.11315310958226328,
+            "std_error": 0.030128566731516346
+          },
+          {
+            "name": "bank_hhi",
+            "estimate": -0.001704217110015543,
+            "std_error": 0.0002456495775012635
+          }
+        ]
+      }
+    },
+    "parity_jmps": {
+      "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity_jmps.csv",
+      "n_banks": 500,
+      "runs": 3,
+      "load_ms": 1.8180650076828897,
+      "cold_compute_ms": 7.7871319954283535,
+      "warm_compute_runs_ms": [
+        7.806127978255972,
+        7.781952008372173,
+        8.180486998753622
+      ],
+      "median_ms": 7.806127978255972,
+      "median_compute_ms": 7.806127978255972,
+      "median_end_to_end_ms": 9.624192985938862,
+      "key_estimates": {
+        "n_banks": 500,
+        "grid_cells": 50,
+        "max_shock_mtm_loss": 126625983.48628533,
+        "max_shock_full_run_insolvent": 69,
+        "thresholds_computed": 500
+      },
+      "thresholds": {
+        "n_banks": 500,
+        "n_mtm_breach_within_bound": 500,
+        "median_critical_shock_mtm_bps": 306.2110409510982,
+        "n_run50_breach_within_bound": 456,
+        "median_critical_shock_run50_bps": 1247.7028723422518,
+        "n_run100_breach_within_bound": 500,
+        "median_critical_shock_run100_bps": 660.2881742398351,
+        "sample_banks": [
+          {
+            "bank_id": 200000,
+            "critical_shock_mtm_equity": 0.025852682928946116,
+            "critical_shock_run_50pct": 0.09423482732229986,
+            "critical_shock_run_100pct": 0.0677323051757121
+          },
+          {
+            "bank_id": 200001,
+            "critical_shock_mtm_equity": 0.048006361396587295,
+            "critical_shock_run_50pct": 0.16276141844533232,
+            "critical_shock_run_100pct": 0.09031528489227346
+          },
+          {
+            "bank_id": 200002,
+            "critical_shock_mtm_equity": 0.01920382002267666,
+            "critical_shock_run_50pct": 0.08306907892729742,
+            "critical_shock_run_100pct": 0.04972736245506888
+          },
+          {
+            "bank_id": 200003,
+            "critical_shock_mtm_equity": 0.024017045674582647,
+            "critical_shock_run_50pct": 0.17711172445992854,
+            "critical_shock_run_100pct": 0.07639868975187221
+          },
+          {
+            "bank_id": 200004,
+            "critical_shock_mtm_equity": 0.041945530383862756,
+            "critical_shock_run_50pct": 0.14118007210670475,
+            "critical_shock_run_100pct": 0.07267642183145975
+          },
+          {
+            "bank_id": 200005,
+            "critical_shock_mtm_equity": 0.031303019815532185,
+            "critical_shock_run_50pct": 0.091991411479839,
+            "critical_shock_run_100pct": 0.0560183596330673
+          },
+          {
+            "bank_id": 200006,
+            "critical_shock_mtm_equity": 0.034506664411323176,
+            "critical_shock_run_50pct": 0.15327006087654035,
+            "critical_shock_run_100pct": 0.07915401838284104
+          },
+          {
+            "bank_id": 200007,
+            "critical_shock_mtm_equity": 0.020084970561206877,
+            "critical_shock_run_50pct": 0.09635022621189729,
+            "critical_shock_run_100pct": 0.04785790029058324
+          },
+          {
+            "bank_id": 200008,
+            "critical_shock_mtm_equity": 0.0330458601489832,
+            "critical_shock_run_50pct": 0.14347032938146548,
+            "critical_shock_run_100pct": 0.07030006968829865
+          },
+          {
+            "bank_id": 200009,
+            "critical_shock_mtm_equity": 0.04640160584032672,
+            "critical_shock_run_50pct": 0.1713043077752974,
+            "critical_shock_run_100pct": 0.0723524840308436
+          },
+          {
+            "bank_id": 200010,
+            "critical_shock_mtm_equity": 0.0312601450430773,
+            "critical_shock_run_50pct": 0.19515829412299496,
+            "critical_shock_run_100pct": 0.09335021152442624
+          },
+          {
+            "bank_id": 200011,
+            "critical_shock_mtm_equity": 0.03519178395003169,
+            "critical_shock_run_50pct": 0.15702380200457594,
+            "critical_shock_run_100pct": 0.10365941602619007
+          },
+          {
+            "bank_id": 200012,
+            "critical_shock_mtm_equity": 0.037263068013309766,
+            "critical_shock_run_50pct": 0.18734928630989012,
+            "critical_shock_run_100pct": 0.08805165681209089
+          },
+          {
+            "bank_id": 200013,
+            "critical_shock_mtm_equity": 0.03529925064700868,
+            "critical_shock_run_50pct": 0.09563836479670344,
+            "critical_shock_run_100pct": 0.060584132788016686
+          },
+          {
+            "bank_id": 200014,
+            "critical_shock_mtm_equity": 0.031886924249153084,
+            "critical_shock_run_50pct": 0.17540165945315322,
+            "critical_shock_run_100pct": 0.07351315230264284
+          },
+          {
+            "bank_id": 200015,
+            "critical_shock_mtm_equity": 0.03384757527139994,
+            "critical_shock_run_50pct": 0.22035731354128385,
+            "critical_shock_run_100pct": 0.0876461068004127
+          },
+          {
+            "bank_id": 200016,
+            "critical_shock_mtm_equity": 0.02908896700614012,
+            "critical_shock_run_50pct": 0.09895719637041528,
+            "critical_shock_run_100pct": 0.05309814236582912
+          },
+          {
+            "bank_id": 200017,
+            "critical_shock_mtm_equity": 0.026187006167919347,
+            "critical_shock_run_50pct": 0.09216488491805935,
+            "critical_shock_run_100pct": 0.05990472208474988
+          },
+          {
+            "bank_id": 200018,
+            "critical_shock_mtm_equity": 0.015453496212093777,
+            "critical_shock_run_50pct": 0.14464951196571346,
+            "critical_shock_run_100pct": 0.051800237465182954
+          },
+          {
+            "bank_id": 200019,
+            "critical_shock_mtm_equity": 0.032113509464719865,
+            "critical_shock_run_50pct": 0.22312601231025858,
+            "critical_shock_run_100pct": 0.06082154570571302
+          }
+        ]
+      }
+    },
+    "scale_jmps": {
+      "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale_jmps.csv",
+      "n_banks": 4500,
+      "runs": 3,
+      "load_ms": 7.880235993070528,
+      "cold_compute_ms": 14.064955990761518,
+      "warm_compute_runs_ms": [
+        11.818942002719268,
+        12.242402997799218,
+        11.997915979009122
+      ],
+      "median_ms": 11.997915979009122,
+      "median_compute_ms": 11.997915979009122,
+      "median_end_to_end_ms": 19.87815197207965,
+      "key_estimates": {
+        "n_banks": 4500,
+        "grid_cells": 50,
+        "max_shock_mtm_loss": 1129710763.0222208,
+        "max_shock_full_run_insolvent": 608,
+        "thresholds_computed": 4500
+      },
+      "thresholds": {
+        "n_banks": 4500,
+        "n_mtm_breach_within_bound": 4500,
+        "median_critical_shock_mtm_bps": 306.24662396005573,
+        "n_run50_breach_within_bound": 4055,
+        "median_critical_shock_run50_bps": 1229.205351483981,
+        "n_run100_breach_within_bound": 4498,
+        "median_critical_shock_run100_bps": 661.2021616486943,
+        "sample_banks": [
+          {
+            "bank_id": 200000,
+            "critical_shock_mtm_equity": 0.03755033069069477,
+            "critical_shock_run_50pct": 0.14574178659231693,
+            "critical_shock_run_100pct": 0.07658991149853989
+          },
+          {
+            "bank_id": 200001,
+            "critical_shock_mtm_equity": 0.027719244171247052,
+            "critical_shock_run_50pct": 0.11207752790410296,
+            "critical_shock_run_100pct": 0.06720023445095681
+          },
+          {
+            "bank_id": 200002,
+            "critical_shock_mtm_equity": 0.024565379742195984,
+            "critical_shock_run_50pct": 0.08076161181900852,
+            "critical_shock_run_100pct": 0.04519894463152202
+          },
+          {
+            "bank_id": 200003,
+            "critical_shock_mtm_equity": 0.02828583183098596,
+            "critical_shock_run_50pct": 0.0948237201174874,
+            "critical_shock_run_100pct": 0.04630266685896878
+          },
+          {
+            "bank_id": 200004,
+            "critical_shock_mtm_equity": 0.03146436989602373,
+            "critical_shock_run_50pct": 0.10143934027047634,
+            "critical_shock_run_100pct": 0.05636155049413236
+          },
+          {
+            "bank_id": 200005,
+            "critical_shock_mtm_equity": 0.03262805245673011,
+            "critical_shock_run_50pct": 0.1331142476827783,
+            "critical_shock_run_100pct": 0.05553420951214895
+          },
+          {
+            "bank_id": 200006,
+            "critical_shock_mtm_equity": 0.02886839013474063,
+            "critical_shock_run_50pct": null,
+            "critical_shock_run_100pct": 0.07312543750788457
+          },
+          {
+            "bank_id": 200007,
+            "critical_shock_mtm_equity": 0.024269934645963064,
+            "critical_shock_run_50pct": 0.13776196443588426,
+            "critical_shock_run_100pct": 0.054935797048479465
+          },
+          {
+            "bank_id": 200008,
+            "critical_shock_mtm_equity": 0.029736128794600563,
+            "critical_shock_run_50pct": 0.11019455795181277,
+            "critical_shock_run_100pct": 0.05511160558486839
+          },
+          {
+            "bank_id": 200009,
+            "critical_shock_mtm_equity": 0.03496571566255938,
+            "critical_shock_run_50pct": 0.17263951873494204,
+            "critical_shock_run_100pct": 0.09184200086998241
+          },
+          {
+            "bank_id": 200010,
+            "critical_shock_mtm_equity": 0.02840878400910239,
+            "critical_shock_run_50pct": 0.1297245603816335,
+            "critical_shock_run_100pct": 0.0757198454638556
+          },
+          {
+            "bank_id": 200011,
+            "critical_shock_mtm_equity": 0.024969245467106785,
+            "critical_shock_run_50pct": 0.21815949006591176,
+            "critical_shock_run_100pct": 0.08564633682931504
+          },
+          {
+            "bank_id": 200012,
+            "critical_shock_mtm_equity": 0.036900442849751476,
+            "critical_shock_run_50pct": 0.0924450635854408,
+            "critical_shock_run_100pct": 0.06184170100118927
+          },
+          {
+            "bank_id": 200013,
+            "critical_shock_mtm_equity": 0.021660211135819403,
+            "critical_shock_run_50pct": 0.1250322185468011,
+            "critical_shock_run_100pct": 0.06247104529634186
+          },
+          {
+            "bank_id": 200014,
+            "critical_shock_mtm_equity": 0.030160458219613467,
+            "critical_shock_run_50pct": 0.145283411401809,
+            "critical_shock_run_100pct": 0.06280072083464265
+          },
+          {
+            "bank_id": 200015,
+            "critical_shock_mtm_equity": 0.016268352490330682,
+            "critical_shock_run_50pct": 0.1477870769475641,
+            "critical_shock_run_100pct": 0.04095171376839341
+          },
+          {
+            "bank_id": 200016,
+            "critical_shock_mtm_equity": 0.0202112896784066,
+            "critical_shock_run_50pct": 0.11608593196322065,
+            "critical_shock_run_100pct": 0.05447820449932356
+          },
+          {
+            "bank_id": 200017,
+            "critical_shock_mtm_equity": 0.04321301829029828,
+            "critical_shock_run_50pct": 0.1529469330295617,
+            "critical_shock_run_100pct": 0.07437572593654158
+          },
+          {
+            "bank_id": 200018,
+            "critical_shock_mtm_equity": 0.03693435902952462,
+            "critical_shock_run_50pct": 0.17044600577546642,
+            "critical_shock_run_100pct": 0.0647284060559301
+          },
+          {
+            "bank_id": 200019,
+            "critical_shock_mtm_equity": 0.031464974023662516,
+            "critical_shock_run_50pct": 0.1354284710785044,
+            "critical_shock_run_100pct": 0.06618144414427275
+          }
+        ]
+      }
+    }
+  },
+  "real_fdic": {
+    "source_dir": "/tmp/rust-econ-fleet/real_data",
+    "tenor": "2Y",
+    "n_panel_rows": 2807,
+    "load_ms": 509.6905479731504,
+    "compute_ms": 5.6244230072479695,
+    "dss_asymmetric_bank_fe": {
+      "spec": "asym-bank",
+      "n_obs": 2804,
+      "dropped_singletons": 3,
+      "n_banks": 210,
+      "n_quarters": 15,
+      "connected_components": 1,
+      "absorbed_fe_dof": 210,
+      "r2_full": 0.08279607509492559,
+      "r2_within": 0.045654071477266744,
+      "adj_r2_within": 0.04381099320665505,
+      "rss": 0.06194976784205253,
+      "coefficients": [
+        {
+          "name": "delta_r_hike_lag0",
+          "estimate": 0.3583996901643959,
+          "std_error": 0.1856509034658273,
+          "t_stat": 1.9305033451149693,
+          "p_value": 0.07405386612896925,
+          "ci_lower": -0.03978189618902378,
+          "ci_upper": 0.7565812765178155
+        },
+        {
+          "name": "delta_r_cut_lag0",
+          "estimate": 0.002062631100254793,
+          "std_error": 0.21393133404069686,
+          "t_stat": 0.009641556761677612,
+          "p_value": 0.9924433151419845,
+          "ci_lower": -0.45677444627872876,
+          "ci_upper": 0.46089970847923833
+        },
+        {
+          "name": "delta_r_hike_x_hhi_lag0",
+          "estimate": 0.04937266044135516,
+          "std_error": 0.1438979231664764,
+          "t_stat": 0.34310891606292065,
+          "p_value": 0.7366141509334754,
+          "ci_lower": -0.2592576895851224,
+          "ci_upper": 0.35800301046783267
+        },
+        {
+          "name": "delta_r_cut_x_hhi_lag0",
+          "estimate": -0.2006143027595219,
+          "std_error": 0.0488147233735523,
+          "t_stat": -4.109708893038904,
+          "p_value": 0.0010618120948223356,
+          "ci_lower": -0.305311471625507,
+          "ci_upper": -0.09591713389353687
+        },
+        {
+          "name": "bank_hhi",
+          "estimate": -0.0004678397621410697,
+          "std_error": 0.006761811381027748,
+          "t_stat": -0.06918852594050935,
+          "p_value": 0.9458180847689441,
+          "ci_lower": -0.014970482798380485,
+          "ci_upper": 0.014034803274098345
+        }
+      ],
+      "vcov": {
+        "n_bank_clusters": 210,
+        "n_time_clusters": 15,
+        "n_intersection_clusters": 2804,
+        "inference_df": 14.0,
+        "dof_multiplier": 1.0014290818149338,
+        "min_eigenvalue_raw": -0.003841855089433794,
+        "psd_projected": true,
+        "matrix": [
+          [
+            0.03446625795767792,
+            -0.03327562560749668,
+            -0.013295264892645414,
+            0.003323703716068857,
+            -0.0003062029161418505
+          ],
+          [
+            -0.03327562560749668,
+            0.04576661568443222,
+            0.005096959062661208,
+            0.0011771353368338917,
+            0.00020613833513652142
+          ],
+          [
+            -0.013295264892645414,
+            0.005096959062661208,
+            0.020706612291625143,
+            -0.001069800348620184,
+            -0.000288530383889663
+          ],
+          [
+            0.003323703716068857,
+            0.0011771353368338917,
+            -0.001069800348620184,
+            0.002382877218036433,
+            -0.00016994843430761063
+          ],
+          [
+            -0.0003062029161418505,
+            0.00020613833513652142,
+            -0.000288530383889663,
+            -0.00016994843430761063,
+            4.5722093152596375e-05
+          ]
+        ]
+      },
+      "projection": {
+        "max_iterations_used": 1,
+        "max_orthogonality_residual": 1.0309213800090738e-16
+      },
+      "wald_tests": {
+        "baseline_symmetry": {
+          "label": "H0: sum(beta_hike) = sum(beta_cut)",
+          "num_restrictions": 1,
+          "denom_df": 14.0,
+          "contrast_value": 0.3563370590641411,
+          "contrast_se": 0.38312416376039704,
+          "wald_chi2": 0.8650533549598383,
+          "f_stat": 0.8650533549598383,
+          "p_value_f": 0.36808920908874226,
+          "p_value_chi2": 0.35232839918488545
+        },
+        "joint_lag_symmetry": {
+          "label": "H0: beta_hike_l = beta_cut_l for all l",
+          "num_restrictions": 1,
+          "denom_df": 14.0,
+          "contrast_value": 0.3563370590641411,
+          "contrast_se": 0.38312416376039704,
+          "wald_chi2": 0.8650533549598383,
+          "f_stat": 0.8650533549598383,
+          "p_value_f": 0.36808920908874226,
+          "p_value_chi2": 0.35232839918488545
+        },
+        "hhi_symmetry": {
+          "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+          "num_restrictions": 1,
+          "denom_df": 14.0,
+          "contrast_value": 0.24998696320087707,
+          "contrast_se": 0.15883667777595306,
+          "wald_chi2": 2.4770406407005625,
+          "f_stat": 2.4770406407005625,
+          "p_value_f": 0.13784081627821607,
+          "p_value_chi2": 0.11551942678604701
+        }
+      },
+      "pass_through_summary": [
+        {
+          "hhi_level": 0.1610847883070746,
+          "hike_beta": 0.36635287471974864,
+          "hike_se": 0.17527187358735938,
+          "cut_beta": -0.030253281391134167,
+          "cut_se": 0.21495972765133764,
+          "asymmetry_wedge": 0.3966061561108828,
+          "asymmetry_se": 0.37526231233045465
+        },
+        {
+          "hhi_level": 0.2238071197917718,
+          "hike_beta": 0.3694496430942327,
+          "hike_se": 0.17190780830466465,
+          "cut_beta": -0.04283627818938831,
+          "cut_se": 0.21543647707350602,
+          "asymmetry_wedge": 0.41228592128362107,
+          "asymmetry_se": 0.37263170109242416
+        },
+        {
+          "hhi_level": 0.26139313547923887,
+          "hike_beta": 0.37130536468411346,
+          "hike_se": 0.17008963425895637,
+          "cut_beta": -0.05037657052003796,
+          "cut_se": 0.2157424836027734,
+          "asymmetry_wedge": 0.4216819352041514,
+          "asymmetry_se": 0.3711745389799279
+        }
+      ]
+    },
+    "dss_asymmetric_twfe": {
+      "spec": "asym-twfe",
+      "n_obs": 2804,
+      "dropped_singletons": 3,
+      "n_banks": 210,
+      "n_quarters": 15,
+      "connected_components": 1,
+      "absorbed_fe_dof": 224,
+      "r2_full": 0.31424014344655316,
+      "r2_within": 0.0015196668512750255,
+      "adj_r2_within": 0.0003572916089598088,
+      "rss": 0.046317577536840564,
+      "coefficients": [
+        {
+          "name": "delta_r_hike_x_hhi_lag0",
+          "estimate": 0.1661355073611675,
+          "std_error": 0.15832696918448194,
+          "t_stat": 1.049319065582485,
+          "p_value": 0.3118086545272798,
+          "ci_lower": -0.17344206848408172,
+          "ci_upper": 0.5057130832064167
+        },
+        {
+          "name": "delta_r_cut_x_hhi_lag0",
+          "estimate": -0.16376561119663885,
+          "std_error": 0.08218361892847624,
+          "t_stat": -1.992679482016517,
+          "p_value": 0.06616454977266435,
+          "ci_lower": -0.34003194303934436,
+          "ci_upper": 0.012500720646066638
+        },
+        {
+          "name": "bank_hhi",
+          "estimate": -0.00784378041640663,
+          "std_error": 0.003048246257498082,
+          "t_stat": -2.5732108739943444,
+          "p_value": 0.022099005654678497,
+          "ci_lower": -0.014381618410983782,
+          "ci_upper": -0.0013059424218294768
+        }
+      ],
+      "vcov": {
+        "n_bank_clusters": 210,
+        "n_time_clusters": 15,
+        "n_intersection_clusters": 2804,
+        "inference_df": 14.0,
+        "dof_multiplier": 1.0007140307033202,
+        "min_eigenvalue_raw": 8.58465189841534e-06,
+        "psd_projected": false,
+        "matrix": [
+          [
+            0.025067429171143893,
+            -0.0074049016859088265,
+            -0.0001321872094795476
+          ],
+          [
+            -0.0074049016859088265,
+            0.006754147220180999,
+            3.235921129539957e-05
+          ],
+          [
+            -0.0001321872094795476,
+            3.235921129539957e-05,
+            9.291805246351062e-06
+          ]
+        ]
+      },
+      "projection": {
+        "max_iterations_used": 1,
+        "max_orthogonality_residual": 6.32210333467103e-18
+      },
+      "wald_tests": {
+        "baseline_symmetry": null,
+        "joint_lag_symmetry": null,
+        "hhi_symmetry": {
+          "label": "H0: sum(gamma_hike) = sum(gamma_cut)",
+          "num_restrictions": 1,
+          "denom_df": 14.0,
+          "contrast_value": 0.32990111855780635,
+          "contrast_se": 0.21594300119045895,
+          "wald_chi2": 2.3339379743533732,
+          "f_stat": 2.3339379743533732,
+          "p_value_f": 0.14885506784312216,
+          "p_value_chi2": 0.12658129378938987
+        }
+      },
+      "pass_through_summary": []
+    }
+  }
+}

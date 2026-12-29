@@ -173,6 +173,55 @@ fn cli_estimate_on_dss_and_jmps_csvs() {
     assert!(json2.contains("\"grid_cells\""));
     assert!(json2.contains("\"thresholds\""));
 
+    // Verify --vcov-matrix and --quiet on DSS, and --senior-wholesale on JMPS.
+    let quiet_dss_json = dir.join("quiet_dss.json");
+    let quiet_dss_s = quiet_dss_json.to_string_lossy().to_string();
+    let out3 = run_cli(&[
+        "estimate",
+        "--input",
+        &dss_s,
+        "--spec",
+        "asym-twfe",
+        "--vcov",
+        "reghdfe",
+        "--vcov-matrix",
+        "--quiet",
+        "--threads",
+        "2",
+        "--output",
+        &quiet_dss_s,
+    ]);
+    assert!(
+        out3.status.success(),
+        "estimate --vcov-matrix --quiet failed: {}",
+        String::from_utf8_lossy(&out3.stderr)
+    );
+    assert!(
+        out3.stdout.is_empty(),
+        "expected empty stdout with --quiet --output"
+    );
+    let json3 = fs::read_to_string(&quiet_dss_json).expect("read quiet_dss.json");
+    assert!(json3.contains("\"matrix\""));
+
+    let out4 = run_cli(&[
+        "estimate",
+        "--input",
+        &jmps_s,
+        "--pricing",
+        "convexity",
+        "--haircut",
+        "0.10",
+        "--senior-wholesale",
+        "--threads",
+        "2",
+    ]);
+    assert!(
+        out4.status.success(),
+        "estimate --senior-wholesale failed: {}",
+        String::from_utf8_lossy(&out4.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out4.stdout).contains("\"grid_cells\""));
+
     let _ = fs::remove_dir_all(&dir);
 }
 

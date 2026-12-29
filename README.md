@@ -251,6 +251,73 @@ fn main() -> Result<()> {
 
 ---
 
+## Foreign Language Wrappers (Python, R & Stata)
+
+Thin, zero-extra-crate wrappers invoke the compiled `depositbeta` release binary (`depositbeta-cli`) over temporary RFC-4180 CSV and IEEE-754 JSON files. All three auto-discover `depositbeta` via `DEPOSITBETA_BIN`, `CARGO_TARGET_DIR`, `target/{release,debug}/`, or `PATH` (build once with `cargo build --release`).
+
+### Python ([wrappers/python/depositbeta_py.py](wrappers/python/depositbeta_py.py))
+
+Uses Python stdlib + `numpy` only (also accepts `pandas.DataFrame` via duck typing) and returns NumPy-native `DssResult` / `JmpsResult` dataclasses with full `vcov` covariance matrices (`--vcov-matrix`):
+
+```python
+import sys
+sys.path.insert(0, "wrappers/python")
+from depositbeta_py import estimate_dss, estimate_jmps
+
+# DSS pass-through from a CSV path, DataFrame, dict of arrays, or keyword NumPy arrays
+res = estimate_dss("benchmarks/data/parity.csv", spec="asym-twfe", vcov="reghdfe", lags=1)
+print(res.summary())
+beta, se, V = res.coef, res.se, res.vcov  # NumPy float64 arrays
+
+# JMPS (2023) MTM loss & run solvency grid
+stress = estimate_jmps("benchmarks/data/parity_jmps.csv", pricing="convexity", haircut=0.05)
+print(stress.summary())
+```
+
+Run the self-contained doctests and demo:
+
+```bash
+python3 -m doctest -v wrappers/python/depositbeta_py.py
+python3 wrappers/python/depositbeta_py.py
+```
+
+### R ([wrappers/r/depositbeta.R](wrappers/r/depositbeta.R))
+
+Marshals `data.frame` / `data.table` inputs via `data.table::fwrite()` (zero `jsonlite` required; includes a built-in pure base-R RFC-8259 JSON parser) and returns tidy S3 objects with `coef()`, `vcov()`, `tidy()`, and `print()` methods:
+
+```r
+source("wrappers/r/depositbeta.R")
+
+fit <- depositbeta_estimate(panel_dt, spec = "asym-twfe", vcov = "reghdfe")
+fit$coefficients      # tidy data.frame (term, estimate, std.error, statistic, p.value, conf.low, conf.high)
+vcov(fit)             # named k x k two-way cluster covariance matrix
+fit$wald_tests        # tidy Wald symmetry tests
+
+stress <- depositbeta_jmps(banks_dt, pricing = "convexity", haircut = 0.05)
+stress$grid           # tidy rate-shock x run-fraction solvency grid
+```
+
+### Stata ([wrappers/stata/depositbeta.ado](wrappers/stata/depositbeta.ado))
+
+Self-contained `.ado` command with a built-in Mata JSON parser (zero external SSC packages). Exports the active sample to a temporary CSV, invokes `depositbeta` via `shell`, and posts results natively into `e()` (DSS, `eclass` with full `e(b)`, `e(V)`, `e(sample)`, and `ereturn display`) or `r()` (JMPS, `rclass` with scalars and `r(grid)`):
+
+```stata
+adopath ++ "wrappers/stata"
+
+* DSS (2017/2021) asymmetric TWFE with reghdfe two-way cluster SEs (posts e(b), e(V), e() scalars)
+depositbeta outcome delta_rate bank_hhi, bank(bank_id) quarter(quarter_id) ///
+    spec(asym-twfe) vcov(reghdfe)
+ereturn list
+test delta_r_hike_x_hhi_lag0 = delta_r_cut_x_hhi_lag0
+
+* JMPS (2023) MTM loss & run solvency grid (posts r() scalars and r(grid))
+depositbeta jmps, using("benchmarks/data/parity_jmps.csv") ///
+    pricing(convexity) haircut(0.05) shocks(100 200 300 400) runs(0 0.5 1)
+return list
+```
+
+---
+
 ## Numerical Parity & Verification
 
 Target tolerance across every coefficient, standard error, $t$-stat, $p$-value, CI, VCOV entry, Wald test, MTM loss, insolvent bank count, FDIC shortfall, and critical threshold: **`1e-9`**. All 4 engines pass with **0 failures**.

@@ -41,7 +41,9 @@ USAGE:
 PRODUCTION COMMANDS:
     estimate    Estimate DSS pass-through or JMPS solvency on a CSV input and output JSON + elapsed_ms
                 --input <csv> [--output <json>] [--threads N] [--spec <spec>] [--vcov <vcov>]
-                [--lags N] [--weighted] [--ap] [--jmps-input <csv>] [--sod <csv>] [--ust <csv>]
+                [--lags N] [--weighted] [--no-hhi-main] [--ap] [--vcov-matrix] [--quiet]
+                [--jmps-input <csv>] [--pricing <model>] [--haircut <f>] [--senior-wholesale]
+                [--shocks-bps <list>] [--run-fractions <list>] [--sod <csv>] [--ust <csv>]
     parity      Run exact cross-language parity suite on a parity CSV and write machine-readable JSON
                 --input <csv> [--output <json>] [--threads N] [--jmps-input <csv>] [--sod <csv>] [--ust <csv>]
     bench       Run cold + warm end-to-end timing benchmarks and report median ms + key estimates
@@ -735,6 +737,7 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
             };
             let weighted = has_flag(args, "--weighted");
             let include_hhi_main = !has_flag(args, "--no-hhi-main");
+            let include_vcov = has_flag(args, "--vcov-matrix");
             let twfe_base = TwfeConfig {
                 algorithm: algo,
                 tolerance: 1e-13,
@@ -754,7 +757,7 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
                     ..DssConfig::default()
                 };
                 let res = estimate_dss(&panel, &cfg).map_err(|e| e.to_string())?;
-                fields.push(("dss".to_string(), dss_result_to_json(&res, false)));
+                fields.push(("dss".to_string(), dss_result_to_json(&res, include_vcov)));
             } else {
                 let cfg_bank = DssConfig {
                     spec: DssModelSpec::AsymmetricBankFe,
@@ -778,11 +781,11 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
                 let res_twfe = estimate_dss(&panel, &cfg_twfe).map_err(|e| e.to_string())?;
                 fields.push((
                     "dss_asymmetric_bank_fe".to_string(),
-                    dss_result_to_json(&res_bank, false),
+                    dss_result_to_json(&res_bank, include_vcov),
                 ));
                 fields.push((
                     "dss_asymmetric_twfe".to_string(),
-                    dss_result_to_json(&res_twfe, false),
+                    dss_result_to_json(&res_twfe, include_vcov),
                 ));
             }
 
@@ -790,6 +793,7 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
                 let banks = load_jmps_banks_csv(Path::new(jmps_path)).map_err(|e| e.to_string())?;
                 let mut jmps_cfg = JmpsConfig {
                     num_threads: threads,
+                    senior_secured_wholesale: has_flag(args, "--senior-wholesale"),
                     ..JmpsConfig::default()
                 };
                 if let Some(p) = find_flag_value(args, "--pricing") {
@@ -822,6 +826,7 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
         LoadedDataset::Jmps(banks) => {
             let mut jmps_cfg = JmpsConfig {
                 num_threads: threads,
+                senior_secured_wholesale: has_flag(args, "--senior-wholesale"),
                 ..JmpsConfig::default()
             };
             if let Some(p) = find_flag_value(args, "--pricing") {
@@ -853,7 +858,8 @@ fn run_estimate_cmd(args: &[String]) -> Result<(), String> {
     fields.push(("compute_ms".to_string(), JsonValue::Float(compute_ms)));
     fields.push(("elapsed_ms".to_string(), JsonValue::Float(elapsed_ms)));
 
-    emit_json(&JsonValue::Object(fields), output_path, true)
+    let print_stdout = !(output_path.is_some() && has_flag(args, "--quiet"));
+    emit_json(&JsonValue::Object(fields), output_path, print_stdout)
 }
 
 fn run_jmps_parity_section(
@@ -1691,6 +1697,7 @@ fn run_jmps_cmd(args: &[String]) -> Result<(), String> {
 
     let mut cfg = JmpsConfig {
         num_threads: parse_threads(args)?,
+        senior_secured_wholesale: has_flag(args, "--senior-wholesale"),
         ..JmpsConfig::default()
     };
     if let Some(p) = find_flag_value(args, "--pricing") {

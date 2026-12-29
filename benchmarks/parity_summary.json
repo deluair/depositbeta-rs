@@ -3,12 +3,12 @@
   "tolerance": 1e-09,
   "rust_bin": "/tmp/rust-econ-fleet/target/release/depositbeta",
   "threads": 16,
-  "python_peak_rss_mb": 285.98,
+  "python_peak_rss_mb": 287.35,
   "parity": {
     "dss_5000": {
-      "max_abs_diff": 2.1809776207248888e-11,
-      "max_rel_diff": 2.1809776207248888e-11,
-      "worst_metric": 2.1809776207248888e-11,
+      "max_abs_diff": 2.240341245851596e-11,
+      "max_rel_diff": 1.9751644764198772e-11,
+      "worst_metric": 1.9751644764198772e-11,
       "worst_key": "parity.dss.asym_bank_fixest.coef.bank_hhi.t_stat",
       "n_checked": 410,
       "n_failed": 0,
@@ -33,28 +33,28 @@
       "failures": []
     },
     "real_fdic": {
-      "max_abs_diff": 2.652988939644274e-12,
-      "max_rel_diff": 6.861128469880594e-13,
-      "worst_metric": 6.861128469880594e-13,
-      "worst_key": "real.dss_asymmetric_bank_fe.wald.hhi_symmetry.wald_chi2",
+      "max_abs_diff": 3.3359981443936704e-12,
+      "max_rel_diff": 8.117358750261465e-13,
+      "worst_metric": 8.117358750261465e-13,
+      "worst_key": "real.dss_asymmetric_bank_fe.coef.delta_r_cut_x_hhi_lag0.t_stat",
       "n_checked": 127,
       "n_failed": 0,
       "failures": []
     },
     "r_oracle": {
       "max_abs_diff": 9.5367431640625e-07,
-      "max_rel_diff": 1.901693551992056e-12,
-      "worst_metric": 1.901693551992056e-12,
-      "worst_key": "r.dss.sym_bank_reghdfe.coef.delta_r_x_hhi_lag0.t_stat",
+      "max_rel_diff": 2.6803267020127512e-12,
+      "worst_metric": 2.6803267020127512e-12,
+      "worst_key": "r.dss.asym_bank_reghdfe.wald.hhi_symmetry.wald_chi2",
       "n_checked": 1535,
       "n_failed": 0,
       "failures": []
     },
     "stata_oracle": {
       "max_abs_diff": 1.6391277313232422e-07,
-      "max_rel_diff": 1.1017650401707687e-12,
-      "worst_metric": 1.1017650401707687e-12,
-      "worst_key": "stata.real.bank_fe.coef.delta_r_cut_x_hhi_lag0.t_stat",
+      "max_rel_diff": 2.791655795419956e-12,
+      "worst_metric": 2.791655795419956e-12,
+      "worst_key": "stata.dss.asym_bank_fixest.coef.bank_hhi.t_stat",
       "n_checked": 1662,
       "n_failed": 0,
       "failures": []
@@ -62,44 +62,44 @@
   },
   "timings": {
     "parity_dss_5000": {
-      "rust_load_ms": 2.884,
-      "rust_compute_ms": 1.009,
-      "rust_e2e_ms": 3.893,
-      "python_load_ms": 2.904,
-      "python_compute_ms": 3.477,
-      "python_e2e_ms": 6.38,
-      "compute_speedup_x": 3.45,
-      "e2e_speedup_x": 1.64
+      "rust_load_ms": 7.589,
+      "rust_compute_ms": 0.947,
+      "rust_e2e_ms": 8.535,
+      "python_load_ms": 4.908,
+      "python_compute_ms": 5.782,
+      "python_e2e_ms": 10.69,
+      "compute_speedup_x": 6.11,
+      "e2e_speedup_x": 1.25
     },
     "scale_dss_180000": {
-      "rust_load_ms": 89.053,
-      "rust_compute_ms": 36.427,
-      "rust_e2e_ms": 125.48,
-      "python_load_ms": 24.524,
-      "python_compute_ms": 129.687,
-      "python_e2e_ms": 154.211,
-      "compute_speedup_x": 3.56,
-      "e2e_speedup_x": 1.23
+      "rust_load_ms": 105.719,
+      "rust_compute_ms": 30.272,
+      "rust_e2e_ms": 135.991,
+      "python_load_ms": 59.781,
+      "python_compute_ms": 221.598,
+      "python_e2e_ms": 281.379,
+      "compute_speedup_x": 7.32,
+      "e2e_speedup_x": 2.07
     },
     "parity_jmps_500": {
-      "rust_load_ms": 0.928,
-      "rust_compute_ms": 0.722,
-      "rust_e2e_ms": 1.65,
-      "python_load_ms": 1.818,
-      "python_compute_ms": 7.806,
-      "python_e2e_ms": 9.624,
-      "compute_speedup_x": 10.81,
-      "e2e_speedup_x": 5.83
+      "rust_load_ms": 1.399,
+      "rust_compute_ms": 4.113,
+      "rust_e2e_ms": 5.513,
+      "python_load_ms": 1.81,
+      "python_compute_ms": 8.018,
+      "python_e2e_ms": 9.828,
+      "compute_speedup_x": 1.95,
+      "e2e_speedup_x": 1.78
     },
     "scale_jmps_4500": {
-      "rust_load_ms": 5.206,
-      "rust_compute_ms": 1.61,
-      "rust_e2e_ms": 6.816,
-      "python_load_ms": 7.88,
-      "python_compute_ms": 11.998,
-      "python_e2e_ms": 19.878,
-      "compute_speedup_x": 7.45,
-      "e2e_speedup_x": 2.92
+      "rust_load_ms": 14.868,
+      "rust_compute_ms": 7.373,
+      "rust_e2e_ms": 22.24,
+      "python_load_ms": 7.222,
+      "python_compute_ms": 20.563,
+      "python_e2e_ms": 27.785,
+      "compute_speedup_x": 2.79,
+      "e2e_speedup_x": 1.25
     }
   }
 }

@@ -299,6 +299,10 @@ fn cli_parity_and_bench_commands() {
     );
     let bd_text = fs::read_to_string(&bench_dss_json).expect("read bench_dss.json");
     assert!(bd_text.contains("\"command\": \"bench\""));
+    assert!(bd_text.contains("\"scale_ms_median\""));
+    assert!(bd_text.contains("\"threads_scaling\""));
+    assert!(bd_text.contains("\"single_thread_ms\""));
+    assert!(bd_text.contains("\"multi_thread_ms\""));
     assert!(bd_text.contains("\"median_compute_ms\""));
     assert!(bd_text.contains("\"throughput_rows_per_sec\""));
 

@@ -2,72 +2,74 @@
 
 **Bank Deposit Beta, Deposit-Channel Pass-Through (DSS 2017/2021) & Uninsured-Deposit Run Solvency (JMPS 2023) in Pure Base Rust**
 
-`depositbeta-rs` is a zero-dependency Rust library (`depositbeta-core`) and command-line tool (`depositbeta-cli`) for empirical banking econometrics and balance-sheet interest-rate stress testing. It implements two canonical frameworks on strict IEEE-754 `f64` arithmetic with no external crates, no BLAS/LAPACK linking, and `#![forbid(unsafe_code)]`:
+`depositbeta-rs` is a zero-dependency Rust library (`depositbeta-core`) and command-line tool (`depositbeta-cli`) for empirical banking econometrics and interest-rate balance-sheet stress testing. It runs on strict IEEE-754 `f64` arithmetic with no external crates, no BLAS/LAPACK linking, and `#![forbid(unsafe_code)]`, implementing two canonical frameworks:
 
-1. **Drechsler, Savov & Schnabl (2017, QJE; 2021, JF) deposit-channel pass-through estimator**: unbalanced bank + quarter two-way fixed effects (TWFE) via alternating projections and Symmetric Kaczmarz Conjugate Gradient, iterative singleton pruning, exact bipartite connected-component degrees of freedom ($K_{\text{FE}} = N_I + N_T - C$), asymmetric rate-hike vs. rate-cut pass-through betas interacted with branch/county/state deposit HHI, Cameron–Gelbach–Miller (2011) / Thompson (2011) two-way cluster-robust covariance with exact `reghdfe` and `fixest` small-sample corrections, Jacobi PSD spectral projection, Wald symmetry tests, and parallel restricted Wild Cluster Bootstrap.
-2. **Jiang, Matvos, Piskorski & Seru (2023, NBER WP 31048 / 2024, JF) mark-to-market loss and uninsured-deposit run solvency simulator**: multi-bucket HTM, AFS, and loan repricing across four pricing kernels (modified duration, duration + convexity with monotonicity guard, exact zero-coupon, and cancellation-free exact semiannual par-coupon), Category I/II vs. AOCI opt-out regulatory capital treatment, Insured Deposit Coverage Ratio (IDCR), fire-sale liquidation haircuts, optional DSS deposit franchise value offset, exact closed-form critical run fraction $s_i^*(\Delta r)$, and safeguarded Brent–Newton critical rate shocks $\Delta r_i^*(s)$ across rate-shock $\times$ run-fraction grids.
+1. **Drechsler, Savov & Schnabl (2017, *QJE*; 2021, *JF*) Deposit-Channel Pass-Through Estimator:** Unbalanced bank + quarter two-way fixed effects (TWFE) via alternating projections and Symmetric Kaczmarz Conjugate Gradient (`std::thread::scope` column parallelism), iterative singleton pruning, exact bipartite connected-component degrees of freedom ($K_{\text{FE}} = N_I + N_T - C$), asymmetric rate-hike vs. rate-cut pass-through betas interacted with branch/county/state deposit HHI, Cameron–Gelbach–Miller (2011) / Thompson (2011) two-way cluster-robust covariance with exact `reghdfe` and `fixest` small-sample corrections, Jacobi PSD spectral projection, Wald symmetry tests, and parallel restricted Wild Cluster Bootstrap.
+2. **Jiang, Matvos, Piskorski & Seru (2023, NBER WP 31048 / 2024, *JF*) Mark-to-Market Loss & Uninsured-Deposit Run Solvency Simulator:** Multi-bucket HTM, AFS, and loan repricing across four pricing kernels (modified duration, duration + convexity with monotonicity guard, exact zero-coupon, and cancellation-free exact semiannual par-coupon), Category I/II vs. AOCI opt-out regulatory capital treatment, Insured Deposit Coverage Ratio (IDCR), fire-sale liquidation haircuts, optional FHLB/repo wholesale seniority, optional DSS deposit franchise value offset, exact closed-form critical run fraction $s_i^*(\Delta r)$, and safeguarded Brent–Newton critical rate shocks $\Delta r_i^*(s)$ across rate-shock $\times$ run-fraction grids.
 
-**Provenance & verification:** All benchmark timings and parity figures below were measured live on 2026-12-29 across Rust, Python (`3.12.3` / `3.12.13`, NumPy `2.6.0`), R (`4.6.2`, `fixest 0.14.2`, `data.table 1.18.6.1`), and StataNow (`19.5 SE`). Primary fleet figures come verbatim from [benchmarks/results.json](benchmarks/results.json) (`measured_at_utc: 2026-12-29T10:12:59Z`); complementary `b1` 4-workload Rust-vs-Python timings and the 4,861-check parity matrix come verbatim from [benchmarks/parity_summary.json](benchmarks/parity_summary.json).
+**Provenance & verification:** All benchmark timings and numerical parity numbers below were measured live on `2026-12-29` across Rust, Python (`3.12.3` / `3.12.13`, NumPy `2.6.0`), R (`4.6.2`, `fixest 0.14.2`, `data.table 1.18.6.1`), and StataNow (`19.5 SE`). Primary multi-engine fleet timings come verbatim from [benchmarks/results.json](benchmarks/results.json) (`measured_at_utc: 2026-12-29T17:41:32Z`); primary-host (`b1`) 4-workload Rust-vs-Python timings and the 4,861-check parity matrix come verbatim from [benchmarks/parity_summary.json](benchmarks/parity_summary.json).
 
 ---
 
 ## Why Pure Base Rust Matters for Empirical Researchers
 
-Empirical banking pipelines typically stitch together Stata `reghdfe` licenses, R `fixest`, or Python NumPy/pandas stacks across large Call Report panels ($N = 180{,}000+$ bank–quarters) and nonlinear per-bank stress-test loops. That introduces three recurring research bottlenecks:
+Empirical banking pipelines typically stitch together commercial Stata `reghdfe` workflows, R `fixest`, or Python NumPy/pandas stacks across large FDIC Call Report panels ($N = 180{,}000+$ bank–quarters) and nonlinear per-bank stress-test loops. Three practical bottlenecks arise:
 
-- **High-dimensional TWFE & exact two-way inference:** Naive dummy-variable matrices scale poorly in memory, while subtle mismatches in singleton pruning, connected-component rank, nested-FE degrees of freedom, and PSD spectral truncation routinely shift cluster-robust standard errors and $t$-statistics between packages.
-- **Per-bank nonlinear root-finding:** Solving critical rate-shock thresholds $\Delta r_i^*(s)$ and run solvency grids across 4,500 commercial banks involves branching piecewise-linear liquidity constraints and safeguarded root-finding that vectorize awkwardly in interpreted runtimes.
-- **Dependency drift & reproducibility:** `crates/depositbeta-core/Cargo.toml` has an **empty `[dependencies]` table** (Rust `std` only, including `std::thread::scope`), and `crates/depositbeta-cli/Cargo.toml` depends exclusively on `depositbeta-core` (zero `clap`, `serde`, `rand`, or BLAS/LAPACK crates). Both crates enforce `#![forbid(unsafe_code)]` with zero `unwrap()`/`expect()`/`panic!()` calls in library or CLI source (`Result<T, DepositbetaError>` throughout). It builds offline on Linux `x86_64` and macOS `arm64`, produces bit-identical results across fleet architectures (`max_abs_diff = 0.0` across `m5`, `mm4`, `m4`, and `ms5`), and removes license barriers for replication packages.
+- **TWFE & exact two-way inference alignment:** Expanding fixed-effect dummies hits memory limits quickly, while subtle differences in singleton pruning, connected-component rank, nested-FE degrees of freedom, and PSD eigenvalue truncation silently shift cluster-robust standard errors and $t$-statistics between packages.
+- **Nonlinear per-bank solvency root-finding:** Solving critical rate-shock thresholds $\Delta r_i^*(s)$ and run-solvency grids across 4,500 commercial banks involves branching piecewise-linear liquidity constraints and safeguarded Brent–Newton root-finding that vectorize awkwardly in interpreted languages.
+- **Zero-dependency reproducibility:** `crates/depositbeta-core/Cargo.toml` has an **empty `[dependencies]` table** (Rust `std` only), and `crates/depositbeta-cli/Cargo.toml` depends solely on `depositbeta-core` (no `clap`, `serde`, `rand`, or external BLAS/LAPACK). Both crates enforce `#![forbid(unsafe_code)]` with zero `unwrap()`/`expect()`/`panic!()` calls in library or CLI source (`Result<T, DepositbetaError>` throughout). The codebase compiles offline across Linux `x86_64` and macOS `arm64`, produces bit-identical estimates across fleet hosts (`max_abs_diff = 0.0` across `ms5`, `m5`, `mm4`, and `m4`), and removes runtime and license barriers from replication packages.
 
 ---
 
 ## Live Measured Benchmarks
 
-All timed runs execute **1 cold pass + 3 warm passes** on identical CSV inputs, fixed convergence tolerance (`1e-13` for Rust/Python/Stata; `1e-11` for R `fixest 0.14.2`, which rejects tolerances $\le 2.2204 \times 10^{-12}$), and identical `reghdfe` two-way cluster VCOV specifications. Reported compute times are the **median of the 3 warm compute runs**; end-to-end (E2E) times are `cold_load_ms + median_compute_ms`.
+All timed runs execute **1 cold pass + 3 warm passes** on identical CSV inputs, fixed TWFE convergence tolerance (`1e-13` for Rust, Python, and Stata; `1e-11` for R `fixest 0.14.2`, which rejects tolerances $\le 2.2204 \times 10^{-12}$), and identical `reghdfe` two-way cluster VCOV specifications. Reported compute latencies are the **median of the 3 warm compute runs**; end-to-end (E2E) latencies are `cold_load_ms + median_compute_ms`.
 
 ### Table 1A — Fleet Multi-Engine & Cross-Architecture Benchmarks (`scale.csv`, `N = 180,000` DSS `asym-twfe`)
 
-Source: [benchmarks/results.json](benchmarks/results.json) (`measured_at_utc: 2026-12-29T10:12:59Z`, `4,737` banks $\times$ `40` quarters, `reghdfe` two-way cluster VCOV).  
-*Note on missing fields in `results.json`:* `engines.rust_b1` and `engines.rust_parity` are `null` in `benchmarks/results.json` (not populated by the fleet aggregator on `b1`); all 8 other engine records completed with exit code `0`. Same-host `b1` Rust timings are reported separately in Table 2 from [benchmarks/parity_summary.json](benchmarks/parity_summary.json).
+Source: [benchmarks/results.json](benchmarks/results.json) (`measured_at_utc: 2026-12-29T17:41:32Z`, `4,737` banks $\times$ `40` quarters, `reghdfe` two-way cluster VCOV).  
+*Honest reporting note on `benchmarks/results.json`:* `engines.rust_b1` and `engines.rust_parity` are `null` in `benchmarks/results.json` (those slots were not populated by the fleet aggregator on `b1`); all 8 remaining engine slots completed with `rc = 0`. Same-host `b1` Rust timings across all 4 workloads are reported separately in Table 2 from [benchmarks/parity_summary.json](benchmarks/parity_summary.json).
 
 | Engine Record | Host / Runtime | Threads | Load (ms) | Median Compute (ms) | Warm Runs (ms) | E2E (ms) | Throughput (rows/s) | Same-Host Compute Speedup |
 |---|---|---:|---:|---:|---|---:|---:|---:|
-| `rust_ms5` | `ms5` / Rust release | 18 | 44.314 | **24.495** | `[24.666, 24.495, 24.344]` | 68.808 | 7,348,501 | — |
-| `rust_m5` | `m5` (Apple M5) / Rust release | 10 | 63.618 | **32.686** | `[32.686, 32.722, 32.339]` | 96.304 | 5,506,931 | **1.90x** vs `r_m5` (`0.76x` E2E) |
-| `r_m5` | `m5` / R `4.6.2`, `fixest 0.14.2`, `data.table 1.18.6.1` | auto | 11.000 | 62.000 | `[62.000, 61.000, 63.000]` | 73.000 | — | 1.00x (R baseline) |
-| `rust_mm4` | `mm4` (Mac Mini M4) / Rust release | 10 | 54.713 | **35.523** | `[35.523, 31.742, 36.908]` | 90.236 | 5,067,157 | **12.89x** vs `stata_mm4` (**11.36x** E2E) |
-| `stata_mm4` | `mm4` / StataNow `19.5 SE` (Mata TWFE/CGM) | SE | 567.000 | 458.000 | `[457.000, 459.000, 458.000]` | 1,025.000 | — | 1.00x (Stata baseline) |
-| `rust_m4` | `m4` (MacBook Air M4) / Rust release | 10 | 62.739 | **44.107** | `[37.217, 44.107, 44.842]` | 106.845 | 4,081,023 | **1.26x** vs `python_m4` (`0.69x` E2E) |
-| `python_m4` | `m4` / Python `3.12.13`, NumPy `2.6.0`, pandas `3.1.2`, statsmodels `0.15.0` (RSS `278.09 MB`) | auto | 17.734 | 55.723 | `[56.053, 55.723, 55.597]` | 73.457 | — | 1.00x (Python baseline) |
-| `python_b1` | `b1` (Ryzen 7 6800H) / Python `3.12.3`, NumPy `2.6.0`, pandas `3.1.2`, statsmodels `0.15.0` (RSS `285.98 MB`) | 16 | 24.524 | 129.687 | `[115.749, 129.687, 130.715]` | 154.211 | — | See Table 2 (`rust_b1` is `null` here) |
+| `rust_ms5` | `ms5` / Rust release | 18 | 9.670 | **7.543** | `[7.610, 7.543, 7.401]` | 17.213 | 23,863,846 | — (`2.21x` vs 1 thread: `16.681 ms`) |
+| `rust_m5` | `m5` / Rust release | 10 | 17.987 | **8.832** | `[9.494, 8.832, 8.304]` | 26.819 | 20,381,300 | **4.87x** vs `r_m5` (**1.94x** E2E) |
+| `r_m5` | `m5` / R `4.6.2`, `fixest 0.14.2`, `data.table 1.18.6.1` | auto | 9.000 | 43.000 | `[44.000, 43.000, 43.000]` | 52.000 | — | 1.00x (R baseline) |
+| `rust_mm4` | `mm4` / Rust release | 10 | 32.387 | **9.392** | `[10.037, 9.383, 9.392]` | 41.779 | 19,164,312 | **41.52x** vs `stata_mm4` (**21.45x** E2E) |
+| `stata_mm4` | `mm4` / StataNow `19.5 SE` (Mata TWFE/CGM) | SE | 506.000 | 390.000 | `[394.000, 386.000, 390.000]` | 896.000 | — | 1.00x (Stata baseline) |
+| `rust_m4` | `m4` / Rust release | 10 | 12.053 | **8.051** | `[7.860, 8.051, 8.055]` | 20.104 | 22,357,585 | **6.81x** vs `python_m4` (**3.74x** E2E) |
+| `python_m4` | `m4` / Python `3.12.13`, NumPy `2.6.0`, pandas `3.1.2`, statsmodels `0.15.0` (RSS `278.39 MB`) | auto | 20.355 | 54.818 | `[54.818, 54.703, 55.007]` | 75.173 | — | 1.00x (Python baseline) |
+| `python_b1` | `b1` (AMD Ryzen 7 6800H) / Python `3.12.3`, NumPy `2.6.0`, pandas `3.1.2`, statsmodels `0.15.0` (RSS `287.35 MB`) | 16 | 59.781 | 221.598 | `[246.761, 221.598, 209.424]` | 281.379 | — | See Table 2 (`rust_b1` is `null` here) |
 
 ### Table 1B — Additional Workloads Recorded in [benchmarks/results.json](benchmarks/results.json)
 
-Median warm compute ms / end-to-end ms (`cold_load_ms + median_compute_ms`) across the remaining three benchmark datasets (`parity_dss`: `5,000` rows; `parity_jmps`: `500` banks; `scale_jmps`: `4,500` banks $\times$ `50` grid cells + `4,500 × 3` critical shock roots):
+Median warm compute ms / end-to-end ms (`load_ms + median_compute_ms`) across the remaining three benchmark datasets (`parity_dss`: `5,000` rows; `parity_jmps`: `500` banks; `scale_jmps`: `4,500` banks $\times$ `50` grid cells + `4,500 × 3` critical shock roots):
 
 | Engine Record | `parity_dss` (5,000 rows) | `parity_jmps` (500 banks) | `scale_jmps` (4,500 banks) |
 |---|---:|---:|---:|
-| `python_b1` | `3.477 ms` / `6.380 ms` | `7.806 ms` / `9.624 ms` | `11.998 ms` / `19.878 ms` |
-| `python_m4` | `2.105 ms` / `3.094 ms` | `2.682 ms` / `3.299 ms` | `7.289 ms` / `9.773 ms` |
-| `r_m5` | `11.000 ms` / `21.000 ms` | `7.000 ms` / `16.000 ms` | `30.000 ms` / `41.000 ms` |
-| `stata_mm4` | `13.000 ms` / `246.000 ms` | `6.000 ms` / `30.000 ms` | `51.000 ms` / `104.000 ms` |
+| `python_b1` | `5.782` / `10.690` (load `4.908`) | `8.018` / `9.828` (load `1.810`) | `20.563` / `27.785` (load `7.222`) |
+| `python_m4` | `2.123` / `3.115` (load `0.992`) | `2.612` / `3.230` (load `0.618`) | `7.160` / `9.597` (load `2.438`) |
+| `r_m5` | `6.000` / `14.000` (load `8.000`) | `5.000` / `16.000` (load `11.000`) | `22.000` / `32.000` (load `10.000`) |
+| `stata_mm4` | `10.000` / `159.000` (load `149.000`) | `6.000` / `22.000` (load `16.000`) | `45.000` / `89.000` (load `44.000`) |
 
-*(No Rust records for `parity_dss`, `parity_jmps`, or `scale_jmps` are stored inside `benchmarks/results.json`; those are recorded on `b1` in Table 2.)*
+*(Note: `rust_ms5`, `rust_m5`, `rust_mm4`, and `rust_m4` records in `benchmarks/results.json` report `scale.csv` only, and `rust_b1`/`rust_parity` are `null`; primary-host `b1` Rust timings for all 4 workloads are shown in Table 2.)*
 
 ### Table 2 — Primary-Host (`b1`, AMD Ryzen 7 6800H, 16 threads) All-4-Workload Rust vs. Python Comparison
 
-Source: [benchmarks/parity_summary.json](benchmarks/parity_summary.json) (generated by `benchmarks/compare_parity.py` on `2026-12-29`).
+Source: [benchmarks/parity_summary.json](benchmarks/parity_summary.json) (generated by `benchmarks/compare_parity.py`).
 
 | Workload | Rust Load / Compute / E2E (ms) | Python Load / Compute / E2E (ms) | Compute Speedup | E2E Speedup |
 |---|---:|---:|---:|---:|
-| `parity_dss_5000` (5,000 rows) | `2.884` / **`1.009`** / `3.893` | `2.904` / `3.477` / `6.380` | **3.45x** | **1.64x** |
-| `scale_dss_180000` (180,000 rows) | `89.053` / **`36.427`** / `125.480` | `24.524` / `129.687` / `154.211` | **3.56x** | **1.23x** |
-| `parity_jmps_500` (500 banks) | `0.928` / **`0.722`** / `1.650` | `1.818` / `7.806` / `9.624` | **10.81x** | **5.83x** |
-| `scale_jmps_4500` (4,500 banks) | `5.206` / **`1.610`** / `6.816` | `7.880` / `11.998` / `19.878` | **7.45x** | **2.92x** |
+| `parity_dss_5000` (5,000 rows) | `7.589` / **`0.947`** / `8.535` | `4.908` / `5.782` / `10.690` | **6.11x** | **1.25x** |
+| `scale_dss_180000` (180,000 rows) | `105.719` / **`30.272`** / `135.991` | `59.781` / `221.598` / `281.379` | **7.32x** | **2.07x** |
+| `parity_jmps_500` (500 banks) | `1.399` / **`4.113`** / `5.513` | `1.810` / `8.018` / `9.828` | **1.95x** | **1.78x** |
+| `scale_jmps_4500` (4,500 banks) | `14.868` / **`7.373`** / `22.240` | `7.222` / `20.563` / `27.785` | **2.79x** | **1.25x** |
 
 ### Real Empirical FDIC Validation (`2022Q2–2026Q1`)
 
-Joined at runtime from three public agency CSV extracts documented in [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md): `fdic_call_reports_real.csv` (`20,000` rows, FFIEC 031/041), `fdic_sod_hhi_real.csv` (`20,000` rows, FDIC Summary of Deposits, lagged 1 year on `[0, 1]` scale), and `ust_yield_curve_real.csv` (`15,000` rows, U.S. Treasury `2Y` tenor). Overlapping panel: `2,807` raw rows, `3` singletons pruned $\rightarrow$ **`2,804` bank–quarters (`210` banks $\times$ `15` quarters, `1` connected component)**. All coefficients, SEs, $t$-statistics, and $p$-values below agree across Rust, Python (`python_b1`/`python_m4`), and StataNow (`stata_mm4`) to $\le 2.65 \times 10^{-12}$ (abs) / $\le 1.10 \times 10^{-12}$ (rel):
+Joined at runtime from three public agency CSV extracts documented in [docs/DATA_PROVENANCE.md](docs/DATA_PROVENANCE.md): `fdic_call_reports_real.csv` (`20,000` rows, FFIEC 031/041), `fdic_sod_hhi_real.csv` (`20,000` rows, FDIC Summary of Deposits, lagged 1 year on `[0, 1]` scale), and `ust_yield_curve_real.csv` (`15,000` rows, U.S. Treasury `2Y` tenor). Overlapping panel: `2,807` raw rows, `3` singletons pruned $\rightarrow$ **`2,804` bank–quarters (`210` banks $\times$ `15` quarters, `1` connected component)**. Extended real-data batteries (`UST 3M`, `NY Fed ACM 1Y`, `L=0` vs. `L=3`, Deposit WLS, and `2026-03-31` JMPS wholesale-seniority runs) are documented in [docs/EMPIRICAL_RESULTS.md](docs/EMPIRICAL_RESULTS.md).
+
+All estimates, standard errors, $t$-statistics, and $p$-values below agree across `python_b1`, `python_m4`, and `stata_mm4` in [benchmarks/results.json](benchmarks/results.json) (`max_abs_diff = 1.875e-12` between `python_b1` and `stata_mm4`; `r_m5` did not run `real_fdic` in `results.json`) and match Rust to $\le 3.336 \times 10^{-12}$ in [benchmarks/parity_summary.json](benchmarks/parity_summary.json):
 
 | Specification | $R^2_{\text{full}}$ | $R^2_{\text{within}}$ | Regressor | Estimate | Two-Way Cluster SE (`reghdfe`) | $t$-stat | $p$-value |
 |---|---:|---:|---|---:|---:|---:|---:|
@@ -80,17 +82,17 @@ Joined at runtime from three public agency CSV extracts documented in [docs/DATA
 | `asym-twfe` | `0.314240` | `0.001520` | `delta_r_cut_x_hhi_lag0` | `-0.163766` | `0.082184` | `-1.9927` | `0.0662` |
 | `asym-twfe` | `0.314240` | `0.001520` | `bank_hhi` | `-0.007844` | `0.003048` | `-2.5732` | `0.0221` |
 
-Real-data join + estimation compute time recorded in `results.json`: `python_b1` `5.624 ms` (load `509.691 ms`), `python_m4` `3.503 ms` (load `200.401 ms`), `stata_mm4` `22.000 ms` (load `1,183.000 ms`).
+Real-data join + estimation timings recorded in [benchmarks/results.json](benchmarks/results.json): `python_b1` `8.790 ms` compute (`812.035 ms` load), `python_m4` `3.438 ms` compute (`196.073 ms` load), `stata_mm4` `13.000 ms` compute (`1,051.000 ms` load).
 
 ---
 
 ## Mathematical Formulation & Implemented Estimators
 
-The full specification, edge-case table, and complexity analysis live in [docs/MATH_SPEC.md](docs/MATH_SPEC.md).
+The full specification, edge-case table, and algorithmic complexity bounds are documented in [docs/MATH_SPEC.md](docs/MATH_SPEC.md).
 
 ### 1. FDIC Call Report Flow De-Accumulation & Deposit HHI
 
-Because FFIEC 031/041 income items (`interest_expense`) are cumulative calendar year-to-date (YTD), quarterly flows are recovered as $IE_{i,t}^{(q)} = IE_{i,t}^{\text{YTD}}$ for Q1 and $IE_{i,t}^{\text{YTD}} - IE_{i,t-1}^{\text{YTD}}$ for Q2–Q4 (missing prior quarters are excluded rather than mis-assigned). Annualized deposit rates use average deposits $\bar{D}_{i,t} = \frac{1}{2}(D_{i,t} + D_{i,t-1})$:
+Because FFIEC 031/041 income items (`interest_expense`) are cumulative calendar year-to-date (YTD), quarterly flows are recovered as $IE_{i,t}^{(q)} = IE_{i,t}^{\text{YTD}}$ for $q(t)=1$ and $IE_{i,t}^{\text{YTD}} - IE_{i,t-1}^{\text{YTD}}$ for $q(t) \in \{2,3,4\}$ within the same calendar year (missing prior quarters are excluded rather than mis-assigned). Annualized deposit rates use average deposits $\bar{D}_{i,t} = \frac{1}{2}(D_{i,t} + D_{i,t-1})$:
 
 $$r_{i,t}^{\text{dep}} = 4 \cdot \frac{IE_{i,t}^{(q)}}{\bar{D}_{i,t}}, \qquad \Delta r_{i,t}^{\text{dep}} = r_{i,t}^{\text{dep}} - r_{i,t-1}^{\text{dep}}.$$
 
@@ -98,7 +100,7 @@ Local deposit market concentration follows Drechsler, Savov & Schnabl (2017):
 
 $$\text{CountyHHI}_{c,\tau} = \sum_{b \in \mathcal{B}_{c,\tau}} \left(\frac{D_{b,c,\tau}}{D_{c,\tau}}\right)^2 = \frac{\text{CountyHHI}_{c,\tau}^{\text{DOJ}}}{10{,}000}, \qquad \text{BankHHI}_{i,\tau} = \sum_{c \in \mathcal{C}_{i,\tau}} \frac{D_{i,c,\tau}}{D_{i,\tau}^{\text{SOD}}} \cdot \text{CountyHHI}_{c,\tau}.$$
 
-When branch-to-bank linkages are absent, `compute_state_hhi_from_sod` constructs the deposit-weighted state proxy $\text{StateHHI}_{s,\tau} = \frac{\sum_{c \in s} D_{c,\tau} \cdot \text{CountyHHI}_{c,\tau}}{\sum_{c \in s} D_{c,\tau}}$, lagged one year in `build_panel_from_fdic`.
+When branch-to-bank linkages are absent, `compute_state_hhi_from_sod` constructs the deposit-weighted state proxy $\text{StateHHI}_{s,\tau} = \frac{\sum_{c \in s} D_{c,\tau} \cdot \text{CountyHHI}_{c,\tau}}{\sum_{c \in s} D_{c,\tau}}$, lagged one year ($\tau - 1$) in `build_panel_from_fdic`.
 
 ### 2. DSS (2017/2021) Deposit-Channel Pass-Through Estimator
 
@@ -117,7 +119,7 @@ Because $\Delta r_t^- \le 0$, both $\beta^+$ and $\beta^-$ share the same $[0, 1
 
 ### 3. TWFE Projection & Two-Way Cluster-Robust Inference
 
-After iterative singleton pruning (Correia 2015) and bipartite connected-component counting $C$ via Union-Find (Abowd, Creecy & Kramarz 2002; $K_{\text{FE}} = N_I + N_T - C$), columns are demeaned in parallel via `std::thread::scope` using either Gauss–Seidel alternating projections or the default $\mathbf{W}$-self-adjoint Symmetric Kaczmarz Conjugate Gradient operator:
+After iterative singleton pruning (Correia 2016) and bipartite connected-component counting $C$ via Union-Find (Abowd, Creecy & Kramarz 2002; $K_{\text{FE}} = N_I + N_T - C$), columns are demeaned in parallel via `std::thread::scope` using either Gauss–Seidel alternating projections or the default $\mathbf{W}$-self-adjoint Symmetric Kaczmarz Conjugate Gradient operator:
 
 $$\mathbf{L} = \mathbf{I}_N - \mathbf{M}_I \mathbf{M}_T \mathbf{M}_I, \qquad \max\!\left(\|\mathbf{P}_I \tilde{\mathbf{v}}\|_\infty,\; \|\mathbf{P}_T \tilde{\mathbf{v}}\|_\infty\right) \le \varepsilon_{\text{tol}} \|\mathbf{v}\|_\infty.$$
 
@@ -166,7 +168,7 @@ Bank $i$ is MTM-insolvent if $\tilde{E}_i(\Delta r) + V_i^{\text{DF}}(\Delta r, 
 cargo build --release
 ```
 
-The release binary is placed at `target/release/depositbeta` (`opt-level = 3`, `lto = "fat"`, `codegen-units = 1`). No network access, C compiler BLAS stack, or package-manager downloads are required.
+The release binary is built at `target/release/depositbeta` (`opt-level = 3`, `lto = "fat"`, `codegen-units = 1`), with zero network calls or external crate downloads.
 
 ### CLI Commands
 
@@ -249,72 +251,15 @@ fn main() -> Result<()> {
 }
 ```
 
----
+### Foreign Language Wrappers (Python, R & Stata)
 
-## Foreign Language Wrappers (Python, R & Stata)
+Thin wrappers invoke the compiled `depositbeta` release binary over temporary CSV/JSON files (auto-discovered via `DEPOSITBETA_BIN`, `CARGO_TARGET_DIR`, `target/{release,debug}/`, or `PATH`):
 
-Thin, zero-extra-crate wrappers invoke the compiled `depositbeta` release binary (`depositbeta-cli`) over temporary RFC-4180 CSV and IEEE-754 JSON files. All three auto-discover `depositbeta` via `DEPOSITBETA_BIN`, `CARGO_TARGET_DIR`, `target/{release,debug}/`, or `PATH` (build once with `cargo build --release`).
+- **Python ([wrappers/python/depositbeta_py.py](wrappers/python/depositbeta_py.py)):** Stdlib + `numpy` only (accepts CSV paths, `pandas.DataFrame`, or NumPy dicts), returning `DssResult` / `JmpsResult` with full `vcov` matrices. Doctests: `python3 -m doctest -v wrappers/python/depositbeta_py.py`.
+- **R ([wrappers/r/depositbeta.R](wrappers/r/depositbeta.R)):** Uses `data.table::fwrite()` and a pure base-R RFC-8259 JSON parser (zero `jsonlite`), returning tidy S3 objects with `coef()`, `vcov()`, and `print()` methods.
+- **Stata ([wrappers/stata/depositbeta.ado](wrappers/stata/depositbeta.ado)):** Self-contained `.ado` + Mata JSON parser posting DSS results natively into `e()` (`e(b)`, `e(V)`, `e(sample)`) and JMPS grids into `r()`.
 
-### Python ([wrappers/python/depositbeta_py.py](wrappers/python/depositbeta_py.py))
-
-Uses Python stdlib + `numpy` only (also accepts `pandas.DataFrame` via duck typing) and returns NumPy-native `DssResult` / `JmpsResult` dataclasses with full `vcov` covariance matrices (`--vcov-matrix`):
-
-```python
-import sys
-sys.path.insert(0, "wrappers/python")
-from depositbeta_py import estimate_dss, estimate_jmps
-
-# DSS pass-through from a CSV path, DataFrame, dict of arrays, or keyword NumPy arrays
-res = estimate_dss("benchmarks/data/parity.csv", spec="asym-twfe", vcov="reghdfe", lags=1)
-print(res.summary())
-beta, se, V = res.coef, res.se, res.vcov  # NumPy float64 arrays
-
-# JMPS (2023) MTM loss & run solvency grid
-stress = estimate_jmps("benchmarks/data/parity_jmps.csv", pricing="convexity", haircut=0.05)
-print(stress.summary())
-```
-
-Run the self-contained doctests and demo:
-
-```bash
-python3 -m doctest -v wrappers/python/depositbeta_py.py
-python3 wrappers/python/depositbeta_py.py
-```
-
-### R ([wrappers/r/depositbeta.R](wrappers/r/depositbeta.R))
-
-Marshals `data.frame` / `data.table` inputs via `data.table::fwrite()` (zero `jsonlite` required; includes a built-in pure base-R RFC-8259 JSON parser) and returns tidy S3 objects with `coef()`, `vcov()`, `tidy()`, and `print()` methods:
-
-```r
-source("wrappers/r/depositbeta.R")
-
-fit <- depositbeta_estimate(panel_dt, spec = "asym-twfe", vcov = "reghdfe")
-fit$coefficients      # tidy data.frame (term, estimate, std.error, statistic, p.value, conf.low, conf.high)
-vcov(fit)             # named k x k two-way cluster covariance matrix
-fit$wald_tests        # tidy Wald symmetry tests
-
-stress <- depositbeta_jmps(banks_dt, pricing = "convexity", haircut = 0.05)
-stress$grid           # tidy rate-shock x run-fraction solvency grid
-```
-
-### Stata ([wrappers/stata/depositbeta.ado](wrappers/stata/depositbeta.ado))
-
-Self-contained `.ado` command with a built-in Mata JSON parser (zero external SSC packages). Exports the active sample to a temporary CSV, invokes `depositbeta` via `shell`, and posts results natively into `e()` (DSS, `eclass` with full `e(b)`, `e(V)`, `e(sample)`, and `ereturn display`) or `r()` (JMPS, `rclass` with scalars and `r(grid)`):
-
-```stata
-adopath ++ "wrappers/stata"
-
-* DSS (2017/2021) asymmetric TWFE with reghdfe two-way cluster SEs (posts e(b), e(V), e() scalars)
-depositbeta outcome delta_rate bank_hhi, bank(bank_id) quarter(quarter_id) ///
-    spec(asym-twfe) vcov(reghdfe)
-ereturn list
-test delta_r_hike_x_hhi_lag0 = delta_r_cut_x_hhi_lag0
-
-* JMPS (2023) MTM loss & run solvency grid (posts r() scalars and r(grid))
-depositbeta jmps, using("benchmarks/data/parity_jmps.csv") ///
-    pricing(convexity) haircut(0.05) shocks(100 200 300 400) runs(0 0.5 1)
-return list
-```
+For a worked PhD Monte Carlo size/power study and empirical exercise, run `cargo run --release --example phd_replication` (see [docs/PHD_GUIDE.md](docs/PHD_GUIDE.md)).
 
 ---
 
@@ -328,7 +273,7 @@ Maximum absolute difference across `r2_within`, point estimates, and two-way clu
 
 | Engine Record | Compared Against | `max_abs_diff` |
 |---|---|---:|
-| `rust_mm4`, `rust_m4`, `rust_ms5` | `rust_m5` (Apple Silicon M4 / M5 / ms5) | **`0.000e+00`** (bit-identical) |
+| `rust_ms5`, `rust_mm4`, `rust_m4` | `rust_m5` (across 10–18 threads & `x86_64` / `arm64`) | **`0.000e+00`** (bit-identical) |
 | `stata_mm4` (StataNow `19.5 SE`) | `rust_m5` | `1.110e-16` |
 | `python_b1` (Python `3.12.3` / NumPy `2.6.0`) | `rust_m5` | `3.608e-16` |
 | `python_m4` (Python `3.12.13` / NumPy `2.6.0`) | `rust_m5` | `9.298e-16` |
@@ -340,36 +285,36 @@ Overall verdict: **`passed: true`** (`tolerance: 1e-9`, **`4,861 / 4,861` checks
 
 | Suite | Checked | Failed | `max_abs_diff` | `max_rel_diff` | Worst Metric & Key |
 |---|---:|---:|---:|---:|---|
-| `dss_5000` (Rust vs. Python, 6 specs + CG vs. AP) | 410 | 0 | `2.181e-11` | `2.181e-11` | `2.181e-11` (`parity.dss.asym_bank_fixest.coef.bank_hhi.t_stat`) |
+| `dss_5000` (Rust vs. Python, 6 specs + CG vs. AP) | 410 | 0 | `2.240e-11` | `1.975e-11` | `1.975e-11` (`parity.dss.asym_bank_fixest.coef.bank_hhi.t_stat`) |
 | `jmps_500` (Rust vs. Python, 5 grids + 20 bank roots) | 1,112 | 0 | `1.639e-07` | `1.056e-13` | `1.056e-13` (`parity.jmps.exact_zero_coupon[8].total_insured_shortfall`) |
 | `scale_check` (`180k` DSS + `4.5k` JMPS vs. Python) | 15 | 0 | `3.608e-16` | `3.608e-16` | `3.608e-16` (`scale.dss.coef.delta_r_hike_x_hhi_lag0.estimate`) |
-| `real_fdic` (`2,804` real FDIC bank–quarters vs. Python) | 127 | 0 | `2.653e-12` | `6.861e-13` | `6.861e-13` (`real.dss_asymmetric_bank_fe.wald.hhi_symmetry.wald_chi2`) |
-| `r_oracle` (Rust vs. R `4.6.2` `fixest` + JMPS) | 1,535 | 0 | `9.537e-07` | `1.902e-12` | `1.902e-12` (`r.dss.sym_bank_reghdfe.coef.delta_r_x_hhi_lag0.t_stat`) |
-| `stata_oracle` (Rust vs. StataNow `19.5 SE` Mata + real FDIC) | 1,662 | 0 | `1.639e-07` | `1.102e-12` | `1.102e-12` (`stata.real.bank_fe.coef.delta_r_cut_x_hhi_lag0.t_stat`) |
+| `real_fdic` (`2,804` real FDIC bank–quarters vs. Python) | 127 | 0 | `3.336e-12` | `8.117e-13` | `8.117e-13` (`real.dss_asymmetric_bank_fe.coef.delta_r_cut_x_hhi_lag0.t_stat`) |
+| `r_oracle` (Rust vs. R `4.6.2` `fixest` + JMPS) | 1,535 | 0 | `9.537e-07` | `2.680e-12` | `2.680e-12` (`r.dss.asym_bank_reghdfe.wald.hhi_symmetry.wald_chi2`) |
+| `stata_oracle` (Rust vs. StataNow `19.5 SE` Mata + real FDIC) | 1,662 | 0 | `1.639e-07` | `2.792e-12` | `2.792e-12` (`stata.dss.asym_bank_fixest.coef.bank_hhi.t_stat`) |
 
 ### Local CI & Reproduction Commands
 
 Zero `.github/workflows/` files exist in this repository; CI runs strictly locally:
 
 ```bash
-# Local CI gate: workflow-absence check, cargo fmt, clippy (-D warnings), release tests (65/65)
+# Local CI gate: workflow-absence check, cargo fmt, clippy (-D warnings), release tests
 bash scripts/verify.sh
 
 # Regenerate deterministic benchmark CSVs (seed = 42, gitignored) & rerun Python parity check
 python3 benchmarks/generate_data.py && python3 benchmarks/compare_parity.py --rerun-python
 ```
 
-Full line-by-line audit findings (5 numerical/safety bugs diagnosed, fixed, and regression-tested) are documented in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md).
+Line-by-line audit findings (5 numerical/safety bugs diagnosed, fixed, and regression-tested) are documented in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md).
 
 ---
 
 ## Honest Limitations & Engineering Notes
 
-- **Where Rust wins most vs. where C CSV parsers win:** On pure compute, Rust delivers its largest speedups on nonlinear per-bank JMPS stress grids and root-finding (**`7.45x–10.81x`** vs. vectorized Python on `b1`) and against StataNow (**`12.89x`** compute / **`11.36x`** E2E on `mm4` for `180,000`-row DSS). For a single-shot CLI call from a 28 MB CSV (`scale.csv`), the zero-dependency `std` CSV parser (`44.3–89.1 ms`) is slower than C-backed `data.table::fread` (`11.0 ms` on `m5`) and `pandas.read_csv` (`17.7–24.5 ms`), making R `fixest` (`73.0 ms` vs. `96.3 ms` on `m5`) and Python (`73.5 ms` vs. `106.8 ms` on `m4`) faster end-to-end on one-off CSV reads. Rust pulls ahead decisively once data is loaded in memory (library use, repeated specifications, Wild Cluster Bootstrap, or JMPS grids).
-- **Thread-scaling mechanics:** CG-MAP TWFE parallelizes across the $K + 1$ columns via `std::thread::scope`. On a 3-regressor `asym-twfe` specification ($K + 1 = 4$), at most 4 worker threads are active during projection regardless of core count. Wider distributed-lag specs ($L = 3$, $K + 1 \ge 10$), Wild Cluster Bootstrap draws, and JMPS bank shards utilize all available cores up to memory bandwidth.
-- **Unpopulated `results.json` keys:** As noted in Table 1A, `engines.rust_b1` and `engines.rust_parity` were `null` in `benchmarks/results.json`; primary-host `b1` Rust numbers are reported separately from `benchmarks/parity_summary.json`.
-- **R `fixest` tolerance floor:** `fixest 0.14.2` rejects `fixef.tol <= 2.2204e-12`, so the R benchmark runs at `1e-11` while Rust, Python, and Stata run at `1e-13`. Cross-engine agreement on `scale.csv` still holds at `8.549e-15`.
-- **PSD eigenvector rounding:** The worst `t_stat` discrepancy across all DSS specs (`2.181e-11` on `asym_bank_fixest.coef.bank_hhi.t_stat`) stems from Jacobi vs. LAPACK eigenvector rounding after projecting a slightly negative raw eigenvalue (`min_eigenvalue_raw = -0.00154`) of the two-way cluster VCOV—about 45x tighter than the `1e-9` target.
+- **Where Rust wins most vs. CSV parsing overhead:** On pure compute at `N = 180,000` (`scale.csv`), Rust achieves **`41.52x`** speedup over StataNow (`9.392 ms` vs. `390.000 ms` on `mm4`), **`4.87x`** over R `fixest` (`8.832 ms` vs. `43.000 ms` on `m5`), **`6.81x`** over Python on `m4` (`8.051 ms` vs. `54.818 ms`), and **`7.32x`** over Python on `b1` (`30.272 ms` vs. `221.598 ms`). Even end-to-end from CSV, Rust outperforms `stata_mm4` (**`21.45x`**), `r_m5` (**`1.94x`**), `python_m4` (**`3.74x`**), and `python_b1` (**`2.07x`**). However, the zero-dependency `std` CSV parser (`12.053–105.719 ms` on `scale.csv`) remains slower than C-backed `data.table::fread` (`9.000 ms` on `m5`) and `pandas.read_csv` (`20.355 ms` on `m4`, `59.781 ms` on `b1`), so Rust's advantage widens further once panels are already in memory (library usage, repeated specifications, Wild Cluster Bootstrap, or JMPS grids).
+- **Single-core vs. multi-core scaling:** CG-MAP TWFE parallelizes across the $K + 1$ columns via `std::thread::scope`. On a 3-regressor `asym-twfe` specification ($K + 1 = 4$), at most 4 worker threads can stay busy during projection, yielding measured multi-thread compute speedups of **`1.78x`** on `m5` (10 threads: `15.741 ms` $\rightarrow$ `8.832 ms`), **`1.96x`** on `mm4` (10 threads: `18.380 ms` $\rightarrow$ `9.392 ms`), **`2.15x`** on `m4` (10 threads: `17.328 ms` $\rightarrow$ `8.051 ms`), and **`2.21x`** on `ms5` (18 threads: `16.681 ms` $\rightarrow$ `7.543 ms`). Wider distributed-lag specs ($L = 3$, $K + 1 \ge 10$), Wild Cluster Bootstrap draws, and JMPS bank shards scale across more cores up to memory bandwidth.
+- **Unpopulated / omitted fields in `benchmarks/results.json`:** As noted above, `engines.rust_b1` and `engines.rust_parity` are `null` in `benchmarks/results.json`, `rust_{ms5,m5,mm4,m4}` report `scale.csv` only in `results.json`, and `r_m5` did not include a `real_fdic` section in `results.json`. Primary-host `b1` 4-workload Rust timings and `r_oracle` parity are taken from `benchmarks/parity_summary.json`.
+- **R `fixest` tolerance floor:** `fixest 0.14.2` rejects `fixef.tol <= 2.2204e-12`, so R runs at `1e-11` while Rust, Python, and Stata run at `1e-13`. Cross-engine agreement on `scale.csv` still holds at `8.549e-15`.
+- **PSD eigenvector rounding:** The worst `t_stat` discrepancy across all DSS checks (`1.975e-11` relative, `2.240e-11` absolute on `asym_bank_fixest.coef.bank_hhi.t_stat`) arises from Jacobi vs. LAPACK eigenvector rounding after truncating a slightly negative raw eigenvalue (`min_eigenvalue_raw = -0.00154`) of the two-way cluster VCOV—roughly 45x tighter than the `1e-9` target.
 - **Real FDIC HHI proxy:** The public county-level SOD summary extract lacks branch-to-bank linkages, so the empirical validation run joins a deposit-weighted state HHI proxy (lagged one year) to Call Reports. Full branch-level `compute_bank_hhi` is implemented in `depositbeta_core::hhi` whenever branch deposit records are available.
 - **JMPS modeling scope:** The JMPS (2023) module is a static balance-sheet mark-to-market and run-solvency stress test. It does not endogenize central-bank emergency liquidity facilities (e.g., discount window or BTFP), dynamic deposit migration, or endogenous asset–liability rebalancing.
 

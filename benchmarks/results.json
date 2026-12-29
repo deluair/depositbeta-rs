@@ -2,7 +2,7 @@
   "repo": "depositbeta-rs",
   "crate": "depositbeta",
   "domain": "banking",
-  "measured_at_utc": "2026-12-29T10:12:59Z",
+  "measured_at_utc": "2026-12-29T17:41:32Z",
   "primary_host": "b1",
   "engines": {
     "rust_b1": null,
@@ -13,8 +13,10 @@
       "numpy_version": "2.6.0",
       "pandas_version": "3.1.2",
       "statsmodels_version": "0.15.0",
-      "peak_rss_mb": 285.984375,
-      "total_wall_ms": 1238.2105870055966,
+      "peak_rss_mb": 287.3515625,
+      "scale_ms_median": 221.5979249740485,
+      "scale_n": 180000,
+      "total_wall_ms": 1953.5367539792787,
       "parity": {
         "dss": {
           "asym_bank_reghdfe": {
@@ -2002,16 +2004,16 @@
           "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity.csv",
           "n_rows": 5000,
           "runs": 3,
-          "load_ms": 2.9037029889877886,
-          "cold_compute_ms": 3.6074369854759425,
+          "load_ms": 4.90799400722608,
+          "cold_compute_ms": 6.192064989591017,
           "warm_compute_runs_ms": [
-            3.4818720014300197,
-            3.456634993199259,
-            3.4765820018947124
+            5.782139021903276,
+            5.698983994079754,
+            5.809330003103241
           ],
-          "median_ms": 3.4765820018947124,
-          "median_compute_ms": 3.4765820018947124,
-          "median_end_to_end_ms": 6.380284990882501,
+          "median_ms": 5.782139021903276,
+          "median_compute_ms": 5.782139021903276,
+          "median_end_to_end_ms": 10.690133029129356,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 5000,
@@ -2042,16 +2044,16 @@
           "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale.csv",
           "n_rows": 180000,
           "runs": 3,
-          "load_ms": 24.523737985873595,
-          "cold_compute_ms": 173.44675899948925,
+          "load_ms": 59.78136300109327,
+          "cold_compute_ms": 161.73886801698245,
           "warm_compute_runs_ms": [
-            115.74912999640219,
-            129.68688798719086,
-            130.71532899630256
+            246.76063397782855,
+            221.5979249740485,
+            209.42355698207393
           ],
-          "median_ms": 129.68688798719086,
-          "median_compute_ms": 129.68688798719086,
-          "median_end_to_end_ms": 154.21062597306445,
+          "median_ms": 221.5979249740485,
+          "median_compute_ms": 221.5979249740485,
+          "median_end_to_end_ms": 281.3792879751418,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 180000,
@@ -2082,16 +2084,16 @@
           "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity_jmps.csv",
           "n_banks": 500,
           "runs": 3,
-          "load_ms": 1.8180650076828897,
-          "cold_compute_ms": 7.7871319954283535,
+          "load_ms": 1.809943001717329,
+          "cold_compute_ms": 8.0652869946789,
           "warm_compute_runs_ms": [
-            7.806127978255972,
-            7.781952008372173,
-            8.180486998753622
+            8.017897984245792,
+            8.038407017011195,
+            7.92647700291127
           ],
-          "median_ms": 7.806127978255972,
-          "median_compute_ms": 7.806127978255972,
-          "median_end_to_end_ms": 9.624192985938862,
+          "median_ms": 8.017897984245792,
+          "median_compute_ms": 8.017897984245792,
+          "median_end_to_end_ms": 9.827840985963121,
           "key_estimates": {
             "n_banks": 500,
             "grid_cells": 50,
@@ -2235,16 +2237,16 @@
           "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale_jmps.csv",
           "n_banks": 4500,
           "runs": 3,
-          "load_ms": 7.880235993070528,
-          "cold_compute_ms": 14.064955990761518,
+          "load_ms": 7.222159998491406,
+          "cold_compute_ms": 19.371161004528403,
           "warm_compute_runs_ms": [
-            11.818942002719268,
-            12.242402997799218,
-            11.997915979009122
+            20.00713101006113,
+            20.562699006404728,
+            21.750960004283115
           ],
-          "median_ms": 11.997915979009122,
-          "median_compute_ms": 11.997915979009122,
-          "median_end_to_end_ms": 19.87815197207965,
+          "median_ms": 20.562699006404728,
+          "median_compute_ms": 20.562699006404728,
+          "median_end_to_end_ms": 27.784859004896134,
           "key_estimates": {
             "n_banks": 4500,
             "grid_cells": 50,
@@ -2389,8 +2391,8 @@
         "source_dir": "/tmp/rust-econ-fleet/real_data",
         "tenor": "2Y",
         "n_panel_rows": 2807,
-        "load_ms": 509.6905479731504,
-        "compute_ms": 5.6244230072479695,
+        "load_ms": 812.035212002229,
+        "compute_ms": 8.790002000750974,
         "dss_asymmetric_bank_fe": {
           "spec": "asym-bank",
           "n_obs": 2804,
@@ -4618,31 +4620,31 @@
           }
         }
       },
-      "parity_ms": 11.00000000000001,
-      "scale_ms_median": 61.99999999999994,
+      "parity_ms": 6.000000000000005,
+      "scale_ms_median": 43.000000000000036,
       "scale_runs_ms": [
-        61.99999999999994,
-        61.00000000000006,
-        62.99999999999994
+        44.00000000000004,
+        42.99999999999993,
+        43.000000000000036
       ],
       "scale_n": 180000,
-      "parity_load_ms": 10.000000000000009,
-      "scale_load_ms": 11.00000000000001,
-      "total_wall_ms": 857,
+      "parity_load_ms": 8.000000000000007,
+      "scale_load_ms": 9.000000000000007,
+      "total_wall_ms": 578.0000000000001,
       "bench": {
         "parity_dss": {
           "n_rows": 5000,
           "runs": 3,
-          "load_ms": 10.000000000000009,
-          "cold_compute_ms": 11.00000000000001,
+          "load_ms": 8.000000000000007,
+          "cold_compute_ms": 5.000000000000004,
           "warm_compute_runs_ms": [
-            11.00000000000001,
-            13.9999999999999,
-            11.00000000000001
+            6.000000000000005,
+            7.000000000000006,
+            6.000000000000005
           ],
-          "median_ms": 11.00000000000001,
-          "median_compute_ms": 11.00000000000001,
-          "median_end_to_end_ms": 21.00000000000002,
+          "median_ms": 6.000000000000005,
+          "median_compute_ms": 6.000000000000005,
+          "median_end_to_end_ms": 14.000000000000012,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 5000,
@@ -4702,16 +4704,16 @@
         "scale_dss": {
           "n_rows": 180000,
           "runs": 3,
-          "load_ms": 11.00000000000001,
-          "cold_compute_ms": 73.00000000000007,
+          "load_ms": 9.000000000000007,
+          "cold_compute_ms": 47.999999999999986,
           "warm_compute_runs_ms": [
-            61.99999999999994,
-            61.00000000000006,
-            62.99999999999994
+            44.00000000000004,
+            42.99999999999993,
+            43.000000000000036
           ],
-          "median_ms": 61.99999999999994,
-          "median_compute_ms": 61.99999999999994,
-          "median_end_to_end_ms": 72.99999999999996,
+          "median_ms": 43.000000000000036,
+          "median_compute_ms": 43.000000000000036,
+          "median_end_to_end_ms": 52.00000000000004,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 180000,
@@ -4771,15 +4773,15 @@
         "parity_jmps": {
           "n_banks": 500,
           "runs": 3,
-          "load_ms": 9.000000000000119,
-          "cold_compute_ms": 8.000000000000007,
+          "load_ms": 11.00000000000001,
+          "cold_compute_ms": 6.000000000000005,
           "warm_compute_runs_ms": [
-            6.000000000000005,
-            6.999999999999895,
-            7.000000000000117
+            5.000000000000004,
+            5.000000000000004,
+            5.000000000000004
           ],
-          "median_ms": 6.999999999999895,
-          "median_compute_ms": 6.999999999999895,
+          "median_ms": 5.000000000000004,
+          "median_compute_ms": 5.000000000000004,
           "median_end_to_end_ms": 16.000000000000014,
           "key_estimates": {
             "n_banks": 500,
@@ -4792,16 +4794,16 @@
         "scale_jmps": {
           "n_banks": 4500,
           "runs": 3,
-          "load_ms": 10.999999999999899,
-          "cold_compute_ms": 70.00000000000006,
+          "load_ms": 10.000000000000009,
+          "cold_compute_ms": 47.00000000000004,
           "warm_compute_runs_ms": [
-            32.00000000000003,
-            28.999999999999915,
-            30.00000000000003
+            23.99999999999991,
+            22.00000000000002,
+            21.000000000000018
           ],
-          "median_ms": 30.00000000000003,
-          "median_compute_ms": 30.00000000000003,
-          "median_end_to_end_ms": 40.99999999999993,
+          "median_ms": 22.00000000000002,
+          "median_compute_ms": 22.00000000000002,
+          "median_end_to_end_ms": 32.00000000000003,
           "key_estimates": {
             "n_banks": 4500,
             "grid_cells": 50,
@@ -4818,44 +4820,51 @@
       "input_kind": "dss_panel",
       "runs": 3,
       "threads": 10,
-      "cold_load_ms": 63.617958,
-      "cold_compute_ms": 34.661834,
-      "cold_total_ms": 98.279792,
+      "cold_load_ms": 17.987042000000002,
+      "cold_compute_ms": 11.779708,
+      "cold_total_ms": 29.766750000000002,
       "warm_compute_runs_ms": [
-        32.686083999999994,
-        32.722041,
-        32.339375
+        9.493540999999999,
+        8.831624999999999,
+        8.304250000000001
       ],
-      "median_ms": 32.686083999999994,
-      "median_compute_ms": 32.686083999999994,
-      "median_end_to_end_ms": 96.304042,
-      "min_compute_ms": 32.339375,
-      "max_compute_ms": 32.722041,
-      "mean_compute_ms": 32.58249999999999,
-      "throughput_rows_per_sec": 5506930.717059896,
-      "total_wall_ms": 197.136291,
+      "median_ms": 8.831624999999999,
+      "scale_ms_median": 8.831624999999999,
+      "median_compute_ms": 8.831624999999999,
+      "median_end_to_end_ms": 26.818667,
+      "min_compute_ms": 8.304250000000001,
+      "max_compute_ms": 9.493540999999999,
+      "mean_compute_ms": 8.876472,
+      "threads_scaling": {
+        "single_thread_ms": 15.741125000000002,
+        "multi_thread_ms": 8.831624999999999,
+        "threads": 10,
+        "speedup_x": 1.7823588524195721
+      },
+      "throughput_rows_per_sec": 20381300.157105856,
+      "total_wall_ms": 122.725375,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 180000,
         "n_banks": 4737,
         "n_quarters": 40,
         "r2_within": 0.002264397324093892,
-        "max_orthogonality_residual": 2.7902681087076477e-14,
+        "max_orthogonality_residual": 1.558198243314496e-16,
         "coefficients": [
           {
             "name": "delta_r_hike_x_hhi_lag0",
             "estimate": -0.24367538538361475,
-            "std_error": 0.019667093118993718
+            "std_error": 0.019667093118993652
           },
           {
             "name": "delta_r_cut_x_hhi_lag0",
             "estimate": -0.11315310958226302,
-            "std_error": 0.030128566731516326
+            "std_error": 0.03012856673151634
           },
           {
             "name": "bank_hhi",
-            "estimate": -0.0017042171100155365,
-            "std_error": 0.0002456495775012653
+            "estimate": -0.0017042171100155373,
+            "std_error": 0.00024564957750126384
           }
         ]
       }
@@ -4864,21 +4873,21 @@
       "engine": "StataNow 19.5 SE",
       "stata_version": "19.5",
       "stata_edition": "SE",
-      "parity_ms": 13.0,
-      "parity_load_ms": 233.0,
-      "parity_cold_ms": 10.0,
+      "parity_ms": 10.0,
+      "parity_load_ms": 149.0,
+      "parity_cold_ms": 9.0,
       "parity_runs_ms": [
-        14.0,
-        13.0,
+        10.0,
+        10.0,
         10.0
       ],
-      "scale_ms_median": 457.99999999999994,
-      "scale_load_ms": 567.0,
-      "scale_cold_ms": 448.0,
+      "scale_ms_median": 390.0,
+      "scale_load_ms": 506.0,
+      "scale_cold_ms": 398.0,
       "scale_runs_ms": [
-        456.99999999999994,
-        459.0,
-        457.99999999999994
+        394.0,
+        386.0,
+        390.0
       ],
       "scale_n": 180000,
       "scale_note": "Full uncapped DSS scale panel (N=180,000 rows, 4,737 banks x 40 quarters), 1 cold + 3 warm Mata TWFE/CGM iterations; native Stata areg verified untimed.",
@@ -6869,16 +6878,16 @@
           "input_path": "benchmarks/data/parity.csv",
           "n_rows": 5000,
           "runs": 3,
-          "load_ms": 233.0,
-          "cold_compute_ms": 10.0,
+          "load_ms": 149.0,
+          "cold_compute_ms": 9.0,
           "warm_compute_runs_ms": [
-            14.0,
-            13.0,
+            10.0,
+            10.0,
             10.0
           ],
-          "median_ms": 13.0,
-          "median_compute_ms": 13.0,
-          "median_end_to_end_ms": 246.0,
+          "median_ms": 10.0,
+          "median_compute_ms": 10.0,
+          "median_end_to_end_ms": 159.0,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 5000,
@@ -6909,16 +6918,16 @@
           "input_path": "benchmarks/data/scale.csv",
           "n_rows": 180000,
           "runs": 3,
-          "load_ms": 567.0,
-          "cold_compute_ms": 448.0,
+          "load_ms": 506.0,
+          "cold_compute_ms": 398.0,
           "warm_compute_runs_ms": [
-            456.99999999999994,
-            459.0,
-            457.99999999999994
+            394.0,
+            386.0,
+            390.0
           ],
-          "median_ms": 457.99999999999994,
-          "median_compute_ms": 457.99999999999994,
-          "median_end_to_end_ms": 1025.0,
+          "median_ms": 390.0,
+          "median_compute_ms": 390.0,
+          "median_end_to_end_ms": 896.0,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 180000,
@@ -6949,7 +6958,7 @@
           "input_path": "benchmarks/data/parity_jmps.csv",
           "n_banks": 500,
           "runs": 3,
-          "load_ms": 24.0,
+          "load_ms": 16.0,
           "cold_compute_ms": 6.0,
           "warm_compute_runs_ms": [
             6.0,
@@ -6958,7 +6967,7 @@
           ],
           "median_ms": 6.0,
           "median_compute_ms": 6.0,
-          "median_end_to_end_ms": 30.0,
+          "median_end_to_end_ms": 22.0,
           "key_estimates": {
             "n_banks": 500,
             "grid_cells": 50,
@@ -7102,16 +7111,16 @@
           "input_path": "benchmarks/data/scale_jmps.csv",
           "n_banks": 4500,
           "runs": 3,
-          "load_ms": 53.0,
-          "cold_compute_ms": 51.0,
+          "load_ms": 44.00000000000004,
+          "cold_compute_ms": 45.0,
           "warm_compute_runs_ms": [
-            51.0,
-            51.0,
-            48.0
+            45.0,
+            46.0,
+            45.0
           ],
-          "median_ms": 51.0,
-          "median_compute_ms": 51.0,
-          "median_end_to_end_ms": 104.0,
+          "median_ms": 45.0,
+          "median_compute_ms": 45.0,
+          "median_end_to_end_ms": 89.00000000000004,
           "key_estimates": {
             "n_banks": 4500,
             "grid_cells": 50,
@@ -7256,8 +7265,8 @@
         "source_dir": "/Volumes/mm4ssd/rust-econ-fleet/real_data",
         "tenor": "2Y",
         "n_panel_rows": 2807,
-        "load_ms": 1183.0,
-        "compute_ms": 22.0,
+        "load_ms": 1051.0,
+        "compute_ms": 13.0,
         "dss_asymmetric_bank_fe": {
           "spec": "asym-bank",
           "n_obs": 2804,
@@ -7528,44 +7537,51 @@
       "input_kind": "dss_panel",
       "runs": 3,
       "threads": 10,
-      "cold_load_ms": 54.71275,
-      "cold_compute_ms": 33.417916,
-      "cold_total_ms": 88.13066599999999,
+      "cold_load_ms": 32.386832999999996,
+      "cold_compute_ms": 11.507791999999998,
+      "cold_total_ms": 43.89462499999999,
       "warm_compute_runs_ms": [
-        35.522875,
-        31.742082999999997,
-        36.907834
+        10.036542,
+        9.383459,
+        9.392458
       ],
-      "median_ms": 35.522875,
-      "median_compute_ms": 35.522875,
-      "median_end_to_end_ms": 90.235625,
-      "min_compute_ms": 31.742082999999997,
-      "max_compute_ms": 36.907834,
-      "mean_compute_ms": 34.724264,
-      "throughput_rows_per_sec": 5067157.43024741,
-      "total_wall_ms": 193.934542,
+      "median_ms": 9.392458,
+      "scale_ms_median": 9.392458,
+      "median_compute_ms": 9.392458,
+      "median_end_to_end_ms": 41.77929099999999,
+      "min_compute_ms": 9.383459,
+      "max_compute_ms": 10.036542,
+      "mean_compute_ms": 9.604152999999998,
+      "threads_scaling": {
+        "single_thread_ms": 18.379958,
+        "multi_thread_ms": 9.392458,
+        "threads": 10,
+        "speedup_x": 1.9568847686090265
+      },
+      "throughput_rows_per_sec": 19164312.47283725,
+      "total_wall_ms": 149.9305,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 180000,
         "n_banks": 4737,
         "n_quarters": 40,
         "r2_within": 0.002264397324093892,
-        "max_orthogonality_residual": 2.7902681087076477e-14,
+        "max_orthogonality_residual": 1.558198243314496e-16,
         "coefficients": [
           {
             "name": "delta_r_hike_x_hhi_lag0",
             "estimate": -0.24367538538361475,
-            "std_error": 0.019667093118993718
+            "std_error": 0.019667093118993652
           },
           {
             "name": "delta_r_cut_x_hhi_lag0",
             "estimate": -0.11315310958226302,
-            "std_error": 0.030128566731516326
+            "std_error": 0.03012856673151634
           },
           {
             "name": "bank_hhi",
-            "estimate": -0.0017042171100155365,
-            "std_error": 0.0002456495775012653
+            "estimate": -0.0017042171100155373,
+            "std_error": 0.00024564957750126384
           }
         ]
       }
@@ -7576,44 +7592,51 @@
       "input_kind": "dss_panel",
       "runs": 3,
       "threads": 10,
-      "cold_load_ms": 62.7385,
-      "cold_compute_ms": 37.884667,
-      "cold_total_ms": 100.623167,
+      "cold_load_ms": 12.053042,
+      "cold_compute_ms": 8.544875000000001,
+      "cold_total_ms": 20.597917000000002,
       "warm_compute_runs_ms": [
-        37.217042,
-        44.106583,
-        44.842082999999995
+        7.860208,
+        8.050959,
+        8.054584
       ],
-      "median_ms": 44.106583,
-      "median_compute_ms": 44.106583,
-      "median_end_to_end_ms": 106.845083,
-      "min_compute_ms": 37.217042,
-      "max_compute_ms": 44.842082999999995,
-      "mean_compute_ms": 42.055236,
-      "throughput_rows_per_sec": 4081023.4608289655,
-      "total_wall_ms": 228.070917,
+      "median_ms": 8.050959,
+      "scale_ms_median": 8.050959,
+      "median_compute_ms": 8.050959,
+      "median_end_to_end_ms": 20.104001,
+      "min_compute_ms": 7.860208,
+      "max_compute_ms": 8.054584,
+      "mean_compute_ms": 7.988583666666667,
+      "threads_scaling": {
+        "single_thread_ms": 17.32825,
+        "multi_thread_ms": 8.050959,
+        "threads": 10,
+        "speedup_x": 2.152321232787299
+      },
+      "throughput_rows_per_sec": 22357584.978385806,
+      "total_wall_ms": 114.988042,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 180000,
         "n_banks": 4737,
         "n_quarters": 40,
         "r2_within": 0.002264397324093892,
-        "max_orthogonality_residual": 2.7902681087076477e-14,
+        "max_orthogonality_residual": 1.558198243314496e-16,
         "coefficients": [
           {
             "name": "delta_r_hike_x_hhi_lag0",
             "estimate": -0.24367538538361475,
-            "std_error": 0.019667093118993718
+            "std_error": 0.019667093118993652
           },
           {
             "name": "delta_r_cut_x_hhi_lag0",
             "estimate": -0.11315310958226302,
-            "std_error": 0.030128566731516326
+            "std_error": 0.03012856673151634
           },
           {
             "name": "bank_hhi",
-            "estimate": -0.0017042171100155365,
-            "std_error": 0.0002456495775012653
+            "estimate": -0.0017042171100155373,
+            "std_error": 0.00024564957750126384
           }
         ]
       }
@@ -7624,8 +7647,10 @@
       "numpy_version": "2.6.0",
       "pandas_version": "3.1.2",
       "statsmodels_version": "0.15.0",
-      "peak_rss_mb": 278.09375,
-      "total_wall_ms": 519.7819160530344,
+      "peak_rss_mb": 278.390625,
+      "scale_ms_median": 54.818333010189235,
+      "scale_n": 180000,
+      "total_wall_ms": 516.7775000445545,
       "parity": {
         "dss": {
           "asym_bank_reghdfe": {
@@ -9613,16 +9638,16 @@
           "input_path": "/Volumes/m4ssd/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity.csv",
           "n_rows": 5000,
           "runs": 3,
-          "load_ms": 0.9896670235320926,
-          "cold_compute_ms": 2.1683749509975314,
+          "load_ms": 0.9919169824570417,
+          "cold_compute_ms": 2.1597909508273005,
           "warm_compute_runs_ms": [
-            2.1132499678060412,
-            2.104666898958385,
-            2.094290917739272
+            2.1228750701993704,
+            2.108040964230895,
+            2.128290943801403
           ],
-          "median_ms": 2.104666898958385,
-          "median_compute_ms": 2.104666898958385,
-          "median_end_to_end_ms": 3.0943339224904776,
+          "median_ms": 2.1228750701993704,
+          "median_compute_ms": 2.1228750701993704,
+          "median_end_to_end_ms": 3.114792052656412,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 5000,
@@ -9653,16 +9678,16 @@
           "input_path": "/Volumes/m4ssd/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale.csv",
           "n_rows": 180000,
           "runs": 3,
-          "load_ms": 17.734499997459352,
-          "cold_compute_ms": 59.426415944471955,
+          "load_ms": 20.354790962301195,
+          "cold_compute_ms": 57.50479199923575,
           "warm_compute_runs_ms": [
-            56.052583968266845,
-            55.72258308529854,
-            55.597083061002195
+            54.818333010189235,
+            54.703042027540505,
+            55.00654096249491
           ],
-          "median_ms": 55.72258308529854,
-          "median_compute_ms": 55.72258308529854,
-          "median_end_to_end_ms": 73.45708308275789,
+          "median_ms": 54.818333010189235,
+          "median_compute_ms": 54.818333010189235,
+          "median_end_to_end_ms": 75.17312397249043,
           "key_estimates": {
             "spec": "asym-twfe",
             "n_obs": 180000,
@@ -9693,16 +9718,16 @@
           "input_path": "/Volumes/m4ssd/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity_jmps.csv",
           "n_banks": 500,
           "runs": 3,
-          "load_ms": 0.6176659371703863,
-          "cold_compute_ms": 2.7424159925431013,
+          "load_ms": 0.6176249589771032,
+          "cold_compute_ms": 2.6641249423846602,
           "warm_compute_runs_ms": [
-            2.6973329950124025,
-            2.679416094906628,
-            2.6817090110853314
+            2.6253339601680636,
+            2.6123750722035766,
+            2.6037920033559203
           ],
-          "median_ms": 2.6817090110853314,
-          "median_compute_ms": 2.6817090110853314,
-          "median_end_to_end_ms": 3.2993749482557178,
+          "median_ms": 2.6123750722035766,
+          "median_compute_ms": 2.6123750722035766,
+          "median_end_to_end_ms": 3.23000003118068,
           "key_estimates": {
             "n_banks": 500,
             "grid_cells": 50,
@@ -9846,16 +9871,16 @@
           "input_path": "/Volumes/m4ssd/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale_jmps.csv",
           "n_banks": 4500,
           "runs": 3,
-          "load_ms": 2.4835000513121486,
-          "cold_compute_ms": 7.626542006619275,
+          "load_ms": 2.437625080347061,
+          "cold_compute_ms": 7.547375047579408,
           "warm_compute_runs_ms": [
-            7.334875059314072,
-            7.289333967491984,
-            7.277457974851131
+            7.259625010192394,
+            7.159624947234988,
+            7.157625048421323
           ],
-          "median_ms": 7.289333967491984,
-          "median_compute_ms": 7.289333967491984,
-          "median_end_to_end_ms": 9.772834018804133,
+          "median_ms": 7.159624947234988,
+          "median_compute_ms": 7.159624947234988,
+          "median_end_to_end_ms": 9.59725002758205,
           "key_estimates": {
             "n_banks": 4500,
             "grid_cells": 50,
@@ -10000,8 +10025,8 @@
         "source_dir": "/Volumes/m4ssd/rust-econ-fleet/real_data",
         "tenor": "2Y",
         "n_panel_rows": 2807,
-        "load_ms": 200.40104200597852,
-        "compute_ms": 3.503125044517219,
+        "load_ms": 196.07299997005612,
+        "compute_ms": 3.437999985180795,
         "dss_asymmetric_bank_fe": {
           "spec": "asym-bank",
           "n_obs": 2804,
@@ -10272,44 +10297,51 @@
       "input_kind": "dss_panel",
       "runs": 3,
       "threads": 18,
-      "cold_load_ms": 44.313667,
-      "cold_compute_ms": 26.050083,
-      "cold_total_ms": 70.36375000000001,
+      "cold_load_ms": 9.670290999999999,
+      "cold_compute_ms": 8.335291,
+      "cold_total_ms": 18.005581999999997,
       "warm_compute_runs_ms": [
-        24.666,
-        24.494791,
-        24.343791
+        7.610417,
+        7.542791,
+        7.401209
       ],
-      "median_ms": 24.494791,
-      "median_compute_ms": 24.494791,
-      "median_end_to_end_ms": 68.808458,
-      "min_compute_ms": 24.343791,
-      "max_compute_ms": 24.666,
-      "mean_compute_ms": 24.501527333333332,
-      "throughput_rows_per_sec": 7348501.156837795,
-      "total_wall_ms": 144.82466699999998,
+      "median_ms": 7.542791,
+      "scale_ms_median": 7.542791,
+      "median_compute_ms": 7.542791,
+      "median_end_to_end_ms": 17.213082,
+      "min_compute_ms": 7.401209,
+      "max_compute_ms": 7.610417,
+      "mean_compute_ms": 7.518139000000001,
+      "threads_scaling": {
+        "single_thread_ms": 16.680792,
+        "multi_thread_ms": 7.542791,
+        "threads": 18,
+        "speedup_x": 2.211488028768131
+      },
+      "throughput_rows_per_sec": 23863845.62425235,
+      "total_wall_ms": 108.626625,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 180000,
         "n_banks": 4737,
         "n_quarters": 40,
         "r2_within": 0.002264397324093892,
-        "max_orthogonality_residual": 2.7902681087076477e-14,
+        "max_orthogonality_residual": 1.558198243314496e-16,
         "coefficients": [
           {
             "name": "delta_r_hike_x_hhi_lag0",
             "estimate": -0.24367538538361475,
-            "std_error": 0.019667093118993718
+            "std_error": 0.019667093118993652
           },
           {
             "name": "delta_r_cut_x_hhi_lag0",
             "estimate": -0.11315310958226302,
-            "std_error": 0.030128566731516326
+            "std_error": 0.03012856673151634
           },
           {
             "name": "bank_hhi",
-            "estimate": -0.0017042171100155365,
-            "std_error": 0.0002456495775012653
+            "estimate": -0.0017042171100155373,
+            "std_error": 0.00024564957750126384
           }
         ]
       }

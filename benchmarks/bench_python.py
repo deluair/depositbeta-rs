@@ -1222,6 +1222,8 @@ def main() -> None:
         "pandas_version": pd.__version__,
         "statsmodels_version": sm.__version__,
         "peak_rss_mb": _peak_rss_mb(),
+        "scale_ms_median": float(scale_dss_bench["median_ms"]),
+        "scale_n": int(scale_dss_bench["n_rows"]),
         "total_wall_ms": (time.perf_counter() - t_all) * 1000.0,
         "parity": {
             "dss": parity_dss_suite,
@@ -1242,6 +1244,7 @@ def main() -> None:
         "status": "ok",
         "output": str(args.output),
         "peak_rss_mb": round(payload["peak_rss_mb"], 2),
+        "scale_ms_median": round(payload["scale_ms_median"], 3),
         "parity_dss_ms": round(parity_dss_bench["median_ms"], 3),
         "scale_dss_ms": round(scale_dss_bench["median_ms"], 3),
         "parity_jmps_ms": round(parity_jmps_bench["median_ms"], 3),

@@ -1181,6 +1181,8 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
 
     let mut warm_runs_ms = Vec::with_capacity(runs);
     let cold_compute_ms: f64;
+    let single_thread_ms: f64;
+    let eff_threads = effective_threads(threads);
     let key_estimates: JsonValue;
     let n_rows_bench: usize;
 
@@ -1224,6 +1226,21 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
                 let t_w = Instant::now();
                 last_res = estimate_dss(&panel, &cfg).map_err(|e| e.to_string())?;
                 warm_runs_ms.push(t_w.elapsed().as_secs_f64() * 1_000.0);
+            }
+
+            if eff_threads > 1 {
+                let mut cfg_1t = cfg.clone();
+                cfg_1t.twfe.num_threads = 1;
+                let _ = estimate_dss(&panel, &cfg_1t).map_err(|e| e.to_string())?;
+                let mut runs_1t = Vec::with_capacity(runs);
+                for _ in 0..runs {
+                    let t_1 = Instant::now();
+                    let _ = estimate_dss(&panel, &cfg_1t).map_err(|e| e.to_string())?;
+                    runs_1t.push(t_1.elapsed().as_secs_f64() * 1_000.0);
+                }
+                single_thread_ms = median_f64(runs_1t).unwrap_or(cold_compute_ms);
+            } else {
+                single_thread_ms = median_f64(warm_runs_ms.clone()).unwrap_or(cold_compute_ms);
             }
 
             let coeffs: Vec<JsonValue> = last_res
@@ -1296,6 +1313,29 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
                 warm_runs_ms.push(t_w.elapsed().as_secs_f64() * 1_000.0);
             }
 
+            if eff_threads > 1 {
+                let cfg_1t = JmpsConfig {
+                    num_threads: 1,
+                    ..jmps_cfg
+                };
+                let _ = simulate_solvency_grid(&banks, &shocks, &run_fracs, &cfg_1t)
+                    .map_err(|e| e.to_string())?;
+                let _ = compute_system_solvency_thresholds(&banks, &cfg_1t)
+                    .map_err(|e| e.to_string())?;
+                let mut runs_1t = Vec::with_capacity(runs);
+                for _ in 0..runs {
+                    let t_1 = Instant::now();
+                    let _ = simulate_solvency_grid(&banks, &shocks, &run_fracs, &cfg_1t)
+                        .map_err(|e| e.to_string())?;
+                    let _ = compute_system_solvency_thresholds(&banks, &cfg_1t)
+                        .map_err(|e| e.to_string())?;
+                    runs_1t.push(t_1.elapsed().as_secs_f64() * 1_000.0);
+                }
+                single_thread_ms = median_f64(runs_1t).unwrap_or(cold_compute_ms);
+            } else {
+                single_thread_ms = median_f64(warm_runs_ms.clone()).unwrap_or(cold_compute_ms);
+            }
+
             let last_cell = last_grid.cells.last();
             key_estimates = JsonValue::Object(vec![
                 ("n_banks".to_string(), JsonValue::Int(banks.len() as i64)),
@@ -1325,6 +1365,11 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
     let total_wall_ms = t_cold_total.elapsed().as_secs_f64() * 1_000.0;
 
     let median_compute_ms = median_f64(warm_runs_ms.clone()).unwrap_or(cold_compute_ms);
+    let thread_speedup_x = if median_compute_ms > 0.0 {
+        single_thread_ms / median_compute_ms
+    } else {
+        1.0
+    };
     let min_compute_ms = warm_runs_ms.iter().copied().fold(f64::INFINITY, f64::min);
     let max_compute_ms = warm_runs_ms
         .iter()
@@ -1352,10 +1397,7 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
             JsonValue::String(kind.as_str().to_string()),
         ),
         ("runs".to_string(), JsonValue::Int(runs as i64)),
-        (
-            "threads".to_string(),
-            JsonValue::Int(effective_threads(threads) as i64),
-        ),
+        ("threads".to_string(), JsonValue::Int(eff_threads as i64)),
         ("cold_load_ms".to_string(), JsonValue::Float(cold_load_ms)),
         (
             "cold_compute_ms".to_string(),
@@ -1367,6 +1409,10 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
             JsonValue::Array(warm_runs_ms.into_iter().map(JsonValue::Float).collect()),
         ),
         ("median_ms".to_string(), JsonValue::Float(median_compute_ms)),
+        (
+            "scale_ms_median".to_string(),
+            JsonValue::Float(median_compute_ms),
+        ),
         (
             "median_compute_ms".to_string(),
             JsonValue::Float(median_compute_ms),
@@ -1386,6 +1432,21 @@ fn run_bench_cmd(args: &[String]) -> Result<(), String> {
         (
             "mean_compute_ms".to_string(),
             JsonValue::Float(mean_compute_ms),
+        ),
+        (
+            "threads_scaling".to_string(),
+            JsonValue::Object(vec![
+                (
+                    "single_thread_ms".to_string(),
+                    JsonValue::Float(single_thread_ms),
+                ),
+                (
+                    "multi_thread_ms".to_string(),
+                    JsonValue::Float(median_compute_ms),
+                ),
+                ("threads".to_string(), JsonValue::Int(eff_threads as i64)),
+                ("speedup_x".to_string(), JsonValue::Float(thread_speedup_x)),
+            ]),
         ),
         (
             "throughput_rows_per_sec".to_string(),

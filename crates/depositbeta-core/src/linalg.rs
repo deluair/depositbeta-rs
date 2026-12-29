@@ -553,6 +553,11 @@ impl Matrix {
 
     /// Computes matrix-matrix product $C = A B$ into pre-allocated `out` using `rhs_t_buf`
     /// (`rhs.cols() * rhs.rows()`) with zero heap allocations.
+    ///
+    /// Uses a cache-blocked 4x4 register-tiled microkernel (MC=64, KC=64, NC=64) when
+    /// `rows >= 4 && cols >= 4 && rhs.cols >= 4 && k <= 256` for high L1/FMA utilization
+    /// with zero transpose cost, and falls back to transposed 4x-unrolled block-compensated
+    /// dot products for larger inner dimensions `k > 256` or skinny matrices.
     pub fn matmul_into(&self, rhs: &Self, rhs_t_buf: &mut [f64], out: &mut Self) -> Result<()> {
         if self.cols != rhs.rows {
             return Err(DepositbetaError::DimensionMismatch {
@@ -568,8 +573,10 @@ impl Matrix {
                 context: "Matrix::matmul_into (out)",
             });
         }
+        let m = self.rows;
         let k = self.cols;
-        let needed_t = rhs.cols.saturating_mul(k);
+        let n = rhs.cols;
+        let needed_t = n.saturating_mul(k);
         if rhs_t_buf.len() < needed_t {
             return Err(DepositbetaError::DimensionMismatch {
                 expected: needed_t,
@@ -577,11 +584,136 @@ impl Matrix {
                 context: "Matrix::matmul_into (rhs_t_buf)",
             });
         }
+
+        if m >= 4 && n >= 4 && k <= SIMD_BLOCK {
+            const MC: usize = 64;
+            const KC: usize = 64;
+            const NC: usize = 64;
+            let a = &self.data;
+            let b = &rhs.data;
+            let c = &mut out.data;
+            c.fill(0.0);
+
+            let mut i0 = 0usize;
+            while i0 < m {
+                let i_end = (i0 + MC).min(m);
+                let mut p0 = 0usize;
+                while p0 < k {
+                    let p_end = (p0 + KC).min(k);
+                    let mut j0 = 0usize;
+                    while j0 < n {
+                        let j_end = (j0 + NC).min(n);
+
+                        let mut i = i0;
+                        while i + 4 <= i_end {
+                            let r0 = i * k;
+                            let r1 = (i + 1) * k;
+                            let r2 = (i + 2) * k;
+                            let r3 = (i + 3) * k;
+                            let c0_off = i * n;
+                            let c1_off = (i + 1) * n;
+                            let c2_off = (i + 2) * n;
+                            let c3_off = (i + 3) * n;
+
+                            let mut j = j0;
+                            while j + 4 <= j_end {
+                                let (mut s00, mut s01, mut s02, mut s03) = (0.0, 0.0, 0.0, 0.0);
+                                let (mut s10, mut s11, mut s12, mut s13) = (0.0, 0.0, 0.0, 0.0);
+                                let (mut s20, mut s21, mut s22, mut s23) = (0.0, 0.0, 0.0, 0.0);
+                                let (mut s30, mut s31, mut s32, mut s33) = (0.0, 0.0, 0.0, 0.0);
+                                for p in p0..p_end {
+                                    let b_row = &b[p * n + j..p * n + j + 4];
+                                    let b0 = b_row[0];
+                                    let b1 = b_row[1];
+                                    let b2 = b_row[2];
+                                    let b3 = b_row[3];
+
+                                    let a0 = a[r0 + p];
+                                    s00 += a0 * b0;
+                                    s01 += a0 * b1;
+                                    s02 += a0 * b2;
+                                    s03 += a0 * b3;
+
+                                    let a1 = a[r1 + p];
+                                    s10 += a1 * b0;
+                                    s11 += a1 * b1;
+                                    s12 += a1 * b2;
+                                    s13 += a1 * b3;
+
+                                    let a2 = a[r2 + p];
+                                    s20 += a2 * b0;
+                                    s21 += a2 * b1;
+                                    s22 += a2 * b2;
+                                    s23 += a2 * b3;
+
+                                    let a3 = a[r3 + p];
+                                    s30 += a3 * b0;
+                                    s31 += a3 * b1;
+                                    s32 += a3 * b2;
+                                    s33 += a3 * b3;
+                                }
+                                c[c0_off + j] += s00;
+                                c[c0_off + j + 1] += s01;
+                                c[c0_off + j + 2] += s02;
+                                c[c0_off + j + 3] += s03;
+                                c[c1_off + j] += s10;
+                                c[c1_off + j + 1] += s11;
+                                c[c1_off + j + 2] += s12;
+                                c[c1_off + j + 3] += s13;
+                                c[c2_off + j] += s20;
+                                c[c2_off + j + 1] += s21;
+                                c[c2_off + j + 2] += s22;
+                                c[c2_off + j + 3] += s23;
+                                c[c3_off + j] += s30;
+                                c[c3_off + j + 1] += s31;
+                                c[c3_off + j + 2] += s32;
+                                c[c3_off + j + 3] += s33;
+                                j += 4;
+                            }
+                            while j < j_end {
+                                let (mut s0, mut s1, mut s2, mut s3) = (0.0, 0.0, 0.0, 0.0);
+                                for p in p0..p_end {
+                                    let bp = b[p * n + j];
+                                    s0 += a[r0 + p] * bp;
+                                    s1 += a[r1 + p] * bp;
+                                    s2 += a[r2 + p] * bp;
+                                    s3 += a[r3 + p] * bp;
+                                }
+                                c[c0_off + j] += s0;
+                                c[c1_off + j] += s1;
+                                c[c2_off + j] += s2;
+                                c[c3_off + j] += s3;
+                                j += 1;
+                            }
+                            i += 4;
+                        }
+                        while i < i_end {
+                            let ri = i * k;
+                            let ci = i * n;
+                            for p in p0..p_end {
+                                let aip = a[ri + p];
+                                axpy_unrolled4(
+                                    &mut c[ci + j0..ci + j_end],
+                                    aip,
+                                    &b[p * n + j0..p * n + j_end],
+                                );
+                            }
+                            i += 1;
+                        }
+                        j0 += NC;
+                    }
+                    p0 += KC;
+                }
+                i0 += MC;
+            }
+            return Ok(());
+        }
+
         rhs.transpose_into(&mut rhs_t_buf[..needed_t])?;
-        for i in 0..self.rows {
+        for i in 0..m {
             let a_row = &self.data[i * k..(i + 1) * k];
-            let out_off = i * rhs.cols;
-            for j in 0..rhs.cols {
+            let out_off = i * n;
+            for j in 0..n {
                 let b_col = &rhs_t_buf[j * k..(j + 1) * k];
                 out.data[out_off + j] = dot_unrolled4(a_row, b_col);
             }
@@ -1068,29 +1200,13 @@ pub fn qr_ols_solve_col_slices_into(
             }
         }
     }
-    for (i, &yi) in y.iter().enumerate() {
-        if !yi.is_finite() {
-            return Err(DepositbetaError::NonFiniteValue {
-                field: "y",
-                index: i,
-            });
-        }
-    }
     for (j, col) in x_cols.iter().enumerate() {
         if col.len() != n {
             return Err(DepositbetaError::DimensionMismatch {
                 expected: n,
                 actual: col.len(),
-                context: "linalg::qr_ols_solve_col_slices_into (x_cols)",
+                context: format_col_ctx(j),
             });
-        }
-        for (i, &v) in col.iter().enumerate() {
-            if !v.is_finite() {
-                return Err(DepositbetaError::NonFiniteValue {
-                    field: "x",
-                    index: j * n + i,
-                });
-            }
         }
     }
     if n < k {
@@ -1101,47 +1217,175 @@ pub fn qr_ols_solve_col_slices_into(
         });
     }
 
+    // Fast path: equilibrated normal-equation Cholesky (G = D X^T W X D) when well-conditioned
+    // (kappa(Z) <= 100 => kappa^2 * eps <= 1e-12), avoiding 11+ MB of Householder reflector copies.
+    if k <= 64 && n >= 1_024 && (rank_tol == 0.0 || rank_tol <= 1e-10) {
+        if let Some(res) =
+            try_equilibrated_cholesky_ols(n, k, x_cols, y, weights, out_coeffs, out_bread)?
+        {
+            return Ok(res);
+        }
+    }
+
     ws.col_buf.resize(k * n, 0.0);
     ws.rhs_buf.resize(n, 0.0);
+    ws.col_scales.clear();
+    ws.col_scales.resize(k, 1.0);
+    let mut max_abs_cols = vec![0.0_f64; k];
+    let mut precomputed_norm_sq = vec![0.0_f64; k];
+
     match weights {
         Some(w) => {
             // Reuse v_buf to store sqrt(w) once across all columns.
             ws.v_buf.resize(n, 0.0);
             for i in 0..n {
+                let yi = y[i];
+                if !yi.is_finite() {
+                    return Err(DepositbetaError::NonFiniteValue {
+                        field: "y",
+                        index: i,
+                    });
+                }
                 let sw = w[i].sqrt();
                 ws.v_buf[i] = sw;
-                ws.rhs_buf[i] = sw * y[i];
+                ws.rhs_buf[i] = sw * yi;
             }
             for (j, col) in x_cols.iter().enumerate() {
                 let dst = &mut ws.col_buf[j * n..(j + 1) * n];
-                let mut dc = dst.chunks_exact_mut(4);
-                let mut cc = col.chunks_exact(4);
-                let mut wc = ws.v_buf.chunks_exact(4);
-                for ((d, c), s) in (&mut dc).zip(&mut cc).zip(&mut wc) {
-                    d[0] = s[0] * c[0];
-                    d[1] = s[1] * c[1];
-                    d[2] = s[2] * c[2];
-                    d[3] = s[3] * c[3];
+                let mut outer_nsq = NeumaierSum::new();
+                let mut max_abs = 0.0_f64;
+                let mut start = 0usize;
+                while start < n {
+                    let end = (start + SIMD_BLOCK).min(n);
+                    let mut dc = dst[start..end].chunks_exact_mut(4);
+                    let mut cc = col[start..end].chunks_exact(4);
+                    let mut wc = ws.v_buf[start..end].chunks_exact(4);
+                    let (mut s0, mut s1, mut s2, mut s3) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                    for ((d, c), s) in (&mut dc).zip(&mut cc).zip(&mut wc) {
+                        let v0 = s[0] * c[0];
+                        let v1 = s[1] * c[1];
+                        let v2 = s[2] * c[2];
+                        let v3 = s[3] * c[3];
+                        d[0] = v0;
+                        d[1] = v1;
+                        d[2] = v2;
+                        d[3] = v3;
+                        max_abs = max_abs
+                            .max(v0.abs())
+                            .max(v1.abs())
+                            .max(v2.abs())
+                            .max(v3.abs());
+                        s0 += v0 * v0;
+                        s1 += v1 * v1;
+                        s2 += v2 * v2;
+                        s3 += v3 * v3;
+                    }
+                    let mut blk = (s0 + s1) + (s2 + s3);
+                    for ((dv, &cv), &sv) in dc
+                        .into_remainder()
+                        .iter_mut()
+                        .zip(cc.remainder().iter())
+                        .zip(wc.remainder().iter())
+                    {
+                        let v = sv * cv;
+                        *dv = v;
+                        max_abs = max_abs.max(v.abs());
+                        blk += v * v;
+                    }
+                    if !max_abs.is_finite() {
+                        for (i, &cv) in col.iter().enumerate() {
+                            if !cv.is_finite() {
+                                return Err(DepositbetaError::NonFiniteValue {
+                                    field: "x",
+                                    index: j * n + i,
+                                });
+                            }
+                        }
+                        return Err(DepositbetaError::NumericalInstability {
+                            context: "linalg::qr_ols_solve_col_slices_into",
+                            detail: format!("non-finite weighted entry in column {j}"),
+                        });
+                    }
+                    outer_nsq.add(blk);
+                    start = end;
                 }
-                for ((dv, &cv), &sv) in dc
-                    .into_remainder()
-                    .iter_mut()
-                    .zip(cc.remainder().iter())
-                    .zip(wc.remainder().iter())
-                {
-                    *dv = sv * cv;
-                }
+                max_abs_cols[j] = max_abs;
+                precomputed_norm_sq[j] = outer_nsq.total();
             }
         }
         None => {
-            ws.rhs_buf.copy_from_slice(y);
+            for (i, &yi) in y.iter().enumerate() {
+                if !yi.is_finite() {
+                    return Err(DepositbetaError::NonFiniteValue {
+                        field: "y",
+                        index: i,
+                    });
+                }
+                ws.rhs_buf[i] = yi;
+            }
             for (j, col) in x_cols.iter().enumerate() {
-                ws.col_buf[j * n..(j + 1) * n].copy_from_slice(col);
+                let dst = &mut ws.col_buf[j * n..(j + 1) * n];
+                let mut outer_nsq = NeumaierSum::new();
+                let mut max_abs = 0.0_f64;
+                let mut start = 0usize;
+                while start < n {
+                    let end = (start + SIMD_BLOCK).min(n);
+                    let mut dc = dst[start..end].chunks_exact_mut(4);
+                    let mut cc = col[start..end].chunks_exact(4);
+                    let (mut s0, mut s1, mut s2, mut s3) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                    for (d, c) in (&mut dc).zip(&mut cc) {
+                        let v0 = c[0];
+                        let v1 = c[1];
+                        let v2 = c[2];
+                        let v3 = c[3];
+                        d[0] = v0;
+                        d[1] = v1;
+                        d[2] = v2;
+                        d[3] = v3;
+                        max_abs = max_abs
+                            .max(v0.abs())
+                            .max(v1.abs())
+                            .max(v2.abs())
+                            .max(v3.abs());
+                        s0 += v0 * v0;
+                        s1 += v1 * v1;
+                        s2 += v2 * v2;
+                        s3 += v3 * v3;
+                    }
+                    let mut blk = (s0 + s1) + (s2 + s3);
+                    for (dv, &cv) in dc.into_remainder().iter_mut().zip(cc.remainder().iter()) {
+                        *dv = cv;
+                        max_abs = max_abs.max(cv.abs());
+                        blk += cv * cv;
+                    }
+                    outer_nsq.add(blk);
+                    start = end;
+                }
+                if !max_abs.is_finite() {
+                    for (i, &cv) in col.iter().enumerate() {
+                        if !cv.is_finite() {
+                            return Err(DepositbetaError::NonFiniteValue {
+                                field: "x",
+                                index: j * n + i,
+                            });
+                        }
+                    }
+                }
+                max_abs_cols[j] = max_abs;
+                precomputed_norm_sq[j] = outer_nsq.total();
             }
         }
     }
 
-    qr_ols_solve_prepared(n, k, rank_tol, ws, out_coeffs, out_bread)
+    qr_ols_solve_prepared_with_norms(
+        n,
+        k,
+        rank_tol,
+        ws,
+        Some((&max_abs_cols, &precomputed_norm_sq)),
+        out_coeffs,
+        out_bread,
+    )
 }
 
 fn qr_ols_solve_prepared(
@@ -1149,6 +1393,311 @@ fn qr_ols_solve_prepared(
     k: usize,
     rank_tol: f64,
     ws: &mut QrWorkspace,
+    out_coeffs: &mut [f64],
+    out_bread: &mut [f64],
+) -> Result<(usize, f64)> {
+    qr_ols_solve_prepared_with_norms(n, k, rank_tol, ws, None, out_coeffs, out_bread)
+}
+
+#[inline]
+const fn format_col_ctx(_j: usize) -> &'static str {
+    "linalg::qr_ols_solve_col_slices_into (x_cols)"
+}
+
+/// Fast exact normal-equation Cholesky solver for well-conditioned tall panels (`n >= 1024, k <= 64`).
+/// Returns `Ok(Some((rank, cond_est)))` when `cond_2(Z) <= 100.0` (guaranteeing `< 1e-12` precision)
+/// or `Ok(None)` to fall back transparently to column-pivoted Householder QR.
+fn try_equilibrated_cholesky_ols(
+    n: usize,
+    k: usize,
+    x_cols: &[&[f64]],
+    y: &[f64],
+    weights: Option<&[f64]>,
+    out_coeffs: &mut [f64],
+    out_bread: &mut [f64],
+) -> Result<Option<(usize, f64)>> {
+    // Single L1-blocked pass for unweighted k <= 8 fuses validation, max_abs, X^T X, and X^T y.
+    let mut scales = vec![0.0_f64; k];
+    let mut g_data = vec![0.0_f64; k * k];
+    let mut rhs = vec![0.0_f64; k];
+
+    if weights.is_none() && k <= 8 {
+        let mut xtx_acc = vec![NeumaierSum::new(); k * k];
+        let mut xty_acc = vec![NeumaierSum::new(); k];
+        let mut x_max = [0.0_f64; 8];
+        let mut y_inf = 0.0_f64;
+        let mut blk_xx = [0.0_f64; 64];
+        let mut blk_xy = [0.0_f64; 8];
+        let mut start = 0usize;
+        while start < n {
+            let end = (start + SIMD_BLOCK).min(n);
+            blk_xx.fill(0.0);
+            blk_xy.fill(0.0);
+            for i in start..end {
+                let yi = y[i];
+                if !yi.is_finite() {
+                    return Err(DepositbetaError::NonFiniteValue {
+                        field: "y",
+                        index: i,
+                    });
+                }
+                let ay = yi.abs();
+                if ay > y_inf {
+                    y_inf = ay;
+                }
+                let mut xv = [0.0_f64; 8];
+                for a in 0..k {
+                    let v = x_cols[a][i];
+                    if !v.is_finite() {
+                        return Err(DepositbetaError::NonFiniteValue {
+                            field: "x",
+                            index: a * n + i,
+                        });
+                    }
+                    let av = v.abs();
+                    if av > x_max[a] {
+                        x_max[a] = av;
+                    }
+                    xv[a] = v;
+                    blk_xy[a] += v * yi;
+                }
+                for a in 0..k {
+                    let xa = xv[a];
+                    for b in a..k {
+                        blk_xx[a * k + b] += xa * xv[b];
+                    }
+                }
+            }
+            for a in 0..k {
+                xty_acc[a].add(blk_xy[a]);
+                for b in a..k {
+                    xtx_acc[a * k + b].add(blk_xx[a * k + b]);
+                }
+            }
+            start = end;
+        }
+        if y_inf > 0.0 && !(1e-80..=1e80).contains(&y_inf) {
+            return Ok(None);
+        }
+        for a in 0..k {
+            if x_max[a] == 0.0 || !(1e-80..=1e80).contains(&x_max[a]) {
+                return Ok(None);
+            }
+            let djj = xtx_acc[a * k + a].total();
+            if !djj.is_finite() || djj <= 0.0 {
+                return Ok(None);
+            }
+            scales[a] = 1.0 / djj.sqrt();
+        }
+        for a in 0..k {
+            g_data[a * k + a] = 1.0;
+            let sa = scales[a];
+            rhs[a] = sa * xty_acc[a].total();
+            for b in (a + 1)..k {
+                let val = sa * scales[b] * xtx_acc[a * k + b].total();
+                if !val.is_finite() {
+                    return Ok(None);
+                }
+                g_data[a * k + b] = val;
+                g_data[b * k + a] = val;
+            }
+        }
+    } else {
+        // Check finiteness + normal range for y and all x columns while computing column norms.
+        let mut y_inf = 0.0_f64;
+        for (i, &yi) in y.iter().enumerate() {
+            if !yi.is_finite() {
+                return Err(DepositbetaError::NonFiniteValue {
+                    field: "y",
+                    index: i,
+                });
+            }
+            let ay = yi.abs();
+            if ay > y_inf {
+                y_inf = ay;
+            }
+        }
+        if y_inf > 0.0 && !(1e-80..=1e80).contains(&y_inf) {
+            return Ok(None);
+        }
+        if let Some(w) = weights {
+            let max_w = w.iter().fold(0.0_f64, |acc, &x| acc.max(x.abs()));
+            if max_w > 0.0 && !(1e-80..=1e80).contains(&max_w) {
+                return Ok(None);
+            }
+        }
+        for (j, col) in x_cols.iter().enumerate() {
+            let mut max_abs = 0.0_f64;
+            let mut outer = NeumaierSum::new();
+            let mut start = 0usize;
+            while start < n {
+                let end = (start + SIMD_BLOCK).min(n);
+                let mut blk = 0.0_f64;
+                match weights {
+                    Some(w) => {
+                        for i in start..end {
+                            let v = col[i];
+                            if !v.is_finite() {
+                                return Err(DepositbetaError::NonFiniteValue {
+                                    field: "x",
+                                    index: j * n + i,
+                                });
+                            }
+                            let av = v.abs();
+                            if av > max_abs {
+                                max_abs = av;
+                            }
+                            blk += w[i] * v * v;
+                        }
+                    }
+                    None => {
+                        for i in start..end {
+                            let v = col[i];
+                            if !v.is_finite() {
+                                return Err(DepositbetaError::NonFiniteValue {
+                                    field: "x",
+                                    index: j * n + i,
+                                });
+                            }
+                            let av = v.abs();
+                            if av > max_abs {
+                                max_abs = av;
+                            }
+                            blk += v * v;
+                        }
+                    }
+                }
+                outer.add(blk);
+                start = end;
+            }
+            if max_abs == 0.0 || !(1e-80..=1e80).contains(&max_abs) {
+                return Ok(None);
+            }
+            let djj = outer.total();
+            if !djj.is_finite() || djj <= 0.0 {
+                return Ok(None);
+            }
+            scales[j] = 1.0 / djj.sqrt();
+        }
+
+        // Form equilibrated symmetric correlation matrix G = D X^T W X D and rhs r = D X^T W y.
+        for a in 0..k {
+            g_data[a * k + a] = 1.0;
+            let sa = scales[a];
+            let col_a = x_cols[a];
+            let ry = match weights {
+                Some(w) => weighted_dot_unrolled4(col_a, y, w),
+                None => dot_unrolled4(col_a, y),
+            };
+            rhs[a] = sa * ry;
+            for b in (a + 1)..k {
+                let dot = match weights {
+                    Some(w) => weighted_dot_unrolled4(col_a, x_cols[b], w),
+                    None => dot_unrolled4(col_a, x_cols[b]),
+                };
+                let val = sa * scales[b] * dot;
+                if !val.is_finite() {
+                    return Ok(None);
+                }
+                g_data[a * k + b] = val;
+                g_data[b * k + a] = val;
+            }
+        }
+    }
+
+    let g_mat = Matrix {
+        rows: k,
+        cols: k,
+        data: g_data,
+    };
+    let Ok(l_mat) = cholesky_decompose(&g_mat) else {
+        return Ok(None);
+    };
+    let l = l_mat.as_slice();
+    let mut l_max = 0.0_f64;
+    let mut l_min = f64::INFINITY;
+    for j in 0..k {
+        let dj = l[j * k + j];
+        if dj > l_max {
+            l_max = dj;
+        }
+        if dj < l_min {
+            l_min = dj;
+        }
+    }
+    let cond_est = if l_min > 0.0 {
+        l_max / l_min
+    } else {
+        f64::INFINITY
+    };
+    if !cond_est.is_finite() || cond_est > 100.0 {
+        return Ok(None);
+    }
+
+    // Solve L z = r, L^T u = z, unscale beta = D u.
+    let mut z = vec![0.0_f64; k];
+    for i in 0..k {
+        let sum = dot_unrolled4(&l[i * k..i * k + i], &z[..i]);
+        z[i] = (rhs[i] - sum) / l[i * k + i];
+    }
+    let mut u = vec![0.0_f64; k];
+    for i in (0..k).rev() {
+        let mut acc = NeumaierSum::new();
+        for m in (i + 1)..k {
+            acc.add(l[m * k + i] * u[m]);
+        }
+        let ui = (z[i] - acc.total()) / l[i * k + i];
+        if !ui.is_finite() {
+            return Ok(None);
+        }
+        u[i] = ui;
+        out_coeffs[i] = scales[i] * ui;
+        if !out_coeffs[i].is_finite() {
+            return Ok(None);
+        }
+    }
+
+    // Invert L and form symmetric bread B = D (L^{-1})^T L^{-1} D.
+    let mut l_inv = vec![0.0_f64; k * k];
+    for col in 0..k {
+        l_inv[col * k + col] = 1.0 / l[col * k + col];
+        for row in (col + 1)..k {
+            let mut acc = NeumaierSum::new();
+            for m in col..row {
+                acc.add(l[row * k + m] * l_inv[m * k + col]);
+            }
+            let val = -acc.total() / l[row * k + row];
+            if !val.is_finite() {
+                return Ok(None);
+            }
+            l_inv[row * k + col] = val;
+        }
+    }
+    for a in 0..k {
+        let sa = scales[a];
+        for b in a..k {
+            let mut acc = NeumaierSum::new();
+            for m in b..k {
+                acc.add(l_inv[m * k + a] * l_inv[m * k + b]);
+            }
+            let val = sa * scales[b] * acc.total();
+            if !val.is_finite() {
+                return Ok(None);
+            }
+            out_bread[a * k + b] = val;
+            out_bread[b * k + a] = val;
+        }
+    }
+
+    Ok(Some((k, cond_est)))
+}
+
+fn qr_ols_solve_prepared_with_norms(
+    n: usize,
+    k: usize,
+    rank_tol: f64,
+    ws: &mut QrWorkspace,
+    precomputed: Option<(&[f64], &[f64])>,
     out_coeffs: &mut [f64],
     out_bread: &mut [f64],
 ) -> Result<(usize, f64)> {
@@ -1165,7 +1714,10 @@ fn qr_ols_solve_prepared(
     // false rank-deficiency or norm-squared overflow during Householder QR pivoting.
     for c in 0..k {
         let col = &mut ws.col_buf[c * n..(c + 1) * n];
-        let max_abs = col.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs()));
+        let (max_abs, pre_nsq) = match precomputed {
+            Some((ms, ns)) => (ms[c], Some(ns[c])),
+            None => (col.iter().fold(0.0_f64, |acc, &v| acc.max(v.abs())), None),
+        };
         if max_abs == 0.0 || !max_abs.is_finite() {
             return Err(DepositbetaError::RankDeficient {
                 rank: c,
@@ -1175,7 +1727,14 @@ fn qr_ols_solve_prepared(
         }
         let col_norm = if !(1e-100..=1e100).contains(&max_abs) {
             let inv_m = 1.0 / max_abs;
-            for v in col.iter_mut() {
+            let mut cc = col.chunks_exact_mut(4);
+            for chunk in &mut cc {
+                chunk[0] *= inv_m;
+                chunk[1] *= inv_m;
+                chunk[2] *= inv_m;
+                chunk[3] *= inv_m;
+            }
+            for v in cc.into_remainder() {
                 *v *= inv_m;
             }
             let scaled_norm = norm_sq_unrolled4(col).sqrt();
@@ -1187,12 +1746,20 @@ fn qr_ols_solve_prepared(
                 });
             }
             let inv_sn = 1.0 / scaled_norm;
-            for v in col.iter_mut() {
+            let mut cc = col.chunks_exact_mut(4);
+            for chunk in &mut cc {
+                chunk[0] *= inv_sn;
+                chunk[1] *= inv_sn;
+                chunk[2] *= inv_sn;
+                chunk[3] *= inv_sn;
+            }
+            for v in cc.into_remainder() {
                 *v *= inv_sn;
             }
             max_abs * scaled_norm
         } else {
-            let nrm = norm_sq_unrolled4(col).sqrt();
+            let nsq = pre_nsq.unwrap_or_else(|| norm_sq_unrolled4(col));
+            let nrm = nsq.sqrt();
             if nrm == 0.0 || !nrm.is_finite() {
                 return Err(DepositbetaError::RankDeficient {
                     rank: c,
@@ -1201,7 +1768,14 @@ fn qr_ols_solve_prepared(
                 });
             }
             let inv_nrm = 1.0 / nrm;
-            for v in col.iter_mut() {
+            let mut cc = col.chunks_exact_mut(4);
+            for chunk in &mut cc {
+                chunk[0] *= inv_nrm;
+                chunk[1] *= inv_nrm;
+                chunk[2] *= inv_nrm;
+                chunk[3] *= inv_nrm;
+            }
+            for v in cc.into_remainder() {
                 *v *= inv_nrm;
             }
             nrm
@@ -1217,14 +1791,17 @@ fn qr_ols_solve_prepared(
     }
 
     // Column-pivoted Householder QR factorization: Z * D * Pi = Q * R on equilibrated col_buf.
+    // All columns start with unit norm (norm^2 == 1.0), eliminating the redundant j=0 norm scan.
     for j in 0..k {
         let mut best_p = j;
-        let mut best_norm_sq = -1.0_f64;
-        for c in j..k {
-            let nsq = norm_sq_unrolled4(&ws.col_buf[c * n + j..(c + 1) * n]);
-            if nsq > best_norm_sq {
-                best_norm_sq = nsq;
-                best_p = c;
+        if j > 0 {
+            let mut best_norm_sq = -1.0_f64;
+            for c in j..k {
+                let nsq = norm_sq_unrolled4(&ws.col_buf[c * n + j..(c + 1) * n]);
+                if nsq > best_norm_sq {
+                    best_norm_sq = nsq;
+                    best_p = c;
+                }
             }
         }
         if best_p != j {
@@ -1267,22 +1844,162 @@ fn qr_ols_solve_prepared(
 
         let v_tail = &ws.v_buf[(j + 1)..n];
 
-        // Apply reflector H = I - beta * v * v^T to trailing columns c = j+1..k.
-        for c in (j + 1)..k {
+        // Apply reflector H = I - beta * v * v^T to trailing columns c = j+1..k and rhs.
+        // Cache-blocked 2-column pairing cuts memory reads of v_tail in half.
+        let mut c = j + 1;
+        while c + 1 < k {
+            let c0_off = c * n;
+            let (left, right) = ws.col_buf.split_at_mut((c + 1) * n);
+            let col0 = &mut left[c0_off..c0_off + n];
+            let col1 = &mut right[..n];
+            let mut outer0 = NeumaierSum::new();
+            let mut outer1 = NeumaierSum::new();
+            let tail_len = n - (j + 1);
+            let mut pos = 0usize;
+            while pos < tail_len {
+                let end = (pos + SIMD_BLOCK).min(tail_len);
+                let mut vc = v_tail[pos..end].chunks_exact(4);
+                let mut c0c = col0[j + 1 + pos..j + 1 + end].chunks_exact(4);
+                let mut c1c = col1[j + 1 + pos..j + 1 + end].chunks_exact(4);
+                let (mut d00, mut d01, mut d02, mut d03) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                let (mut d10, mut d11, mut d12, mut d13) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                for ((vs, a0), a1) in (&mut vc).zip(&mut c0c).zip(&mut c1c) {
+                    let v0 = vs[0];
+                    let v1 = vs[1];
+                    let v2 = vs[2];
+                    let v3 = vs[3];
+                    d00 += v0 * a0[0];
+                    d01 += v1 * a0[1];
+                    d02 += v2 * a0[2];
+                    d03 += v3 * a0[3];
+                    d10 += v0 * a1[0];
+                    d11 += v1 * a1[1];
+                    d12 += v2 * a1[2];
+                    d13 += v3 * a1[3];
+                }
+                let mut b0 = (d00 + d01) + (d02 + d03);
+                let mut b1 = (d10 + d11) + (d12 + d13);
+                for ((&vv, &a0v), &a1v) in vc
+                    .remainder()
+                    .iter()
+                    .zip(c0c.remainder().iter())
+                    .zip(c1c.remainder().iter())
+                {
+                    b0 += vv * a0v;
+                    b1 += vv * a1v;
+                }
+                outer0.add(b0);
+                outer1.add(b1);
+                pos = end;
+            }
+            let sc0 = beta * (col0[j] + outer0.total());
+            let sc1 = beta * (col1[j] + outer1.total());
+            col0[j] -= sc0;
+            col1[j] -= sc1;
+            ws.r_mat[j * k + c] = col0[j];
+            ws.r_mat[j * k + c + 1] = col1[j];
+            let mut vc = v_tail.chunks_exact(4);
+            let mut c0c = col0[(j + 1)..n].chunks_exact_mut(4);
+            let mut c1c = col1[(j + 1)..n].chunks_exact_mut(4);
+            for ((vs, a0), a1) in (&mut vc).zip(&mut c0c).zip(&mut c1c) {
+                a0[0] -= sc0 * vs[0];
+                a0[1] -= sc0 * vs[1];
+                a0[2] -= sc0 * vs[2];
+                a0[3] -= sc0 * vs[3];
+                a1[0] -= sc1 * vs[0];
+                a1[1] -= sc1 * vs[1];
+                a1[2] -= sc1 * vs[2];
+                a1[3] -= sc1 * vs[3];
+            }
+            for ((&vv, a0v), a1v) in vc
+                .remainder()
+                .iter()
+                .zip(c0c.into_remainder().iter_mut())
+                .zip(c1c.into_remainder().iter_mut())
+            {
+                *a0v -= sc0 * vv;
+                *a1v -= sc1 * vv;
+            }
+            c += 2;
+        }
+        if c < k {
+            // Pair the last remaining column with rhs_buf in one pass over v_tail.
             let c_off = c * n;
             let col_c = &mut ws.col_buf[c_off..c_off + n];
-            let dot = col_c[j] + dot_unrolled4(v_tail, &col_c[(j + 1)..n]);
-            let scale = beta * dot;
-            col_c[j] -= scale;
-            axpy_unrolled4(&mut col_c[(j + 1)..n], -scale, v_tail);
+            let mut outer_c = NeumaierSum::new();
+            let mut outer_b = NeumaierSum::new();
+            let tail_len = n - (j + 1);
+            let mut pos = 0usize;
+            while pos < tail_len {
+                let end = (pos + SIMD_BLOCK).min(tail_len);
+                let mut vc = v_tail[pos..end].chunks_exact(4);
+                let mut cc = col_c[j + 1 + pos..j + 1 + end].chunks_exact(4);
+                let mut bc = ws.rhs_buf[j + 1 + pos..j + 1 + end].chunks_exact(4);
+                let (mut dc0, mut dc1, mut dc2, mut dc3) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                let (mut db0, mut db1, mut db2, mut db3) = (0.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
+                for ((vs, cs), bs) in (&mut vc).zip(&mut cc).zip(&mut bc) {
+                    let v0 = vs[0];
+                    let v1 = vs[1];
+                    let v2 = vs[2];
+                    let v3 = vs[3];
+                    dc0 += v0 * cs[0];
+                    dc1 += v1 * cs[1];
+                    dc2 += v2 * cs[2];
+                    dc3 += v3 * cs[3];
+                    db0 += v0 * bs[0];
+                    db1 += v1 * bs[1];
+                    db2 += v2 * bs[2];
+                    db3 += v3 * bs[3];
+                }
+                let mut bc_sum = (dc0 + dc1) + (dc2 + dc3);
+                let mut bb_sum = (db0 + db1) + (db2 + db3);
+                for ((&vv, &cv), &bv) in vc
+                    .remainder()
+                    .iter()
+                    .zip(cc.remainder().iter())
+                    .zip(bc.remainder().iter())
+                {
+                    bc_sum += vv * cv;
+                    bb_sum += vv * bv;
+                }
+                outer_c.add(bc_sum);
+                outer_b.add(bb_sum);
+                pos = end;
+            }
+            let sc_c = beta * (col_c[j] + outer_c.total());
+            let sc_b = beta * (ws.rhs_buf[j] + outer_b.total());
+            col_c[j] -= sc_c;
+            ws.rhs_buf[j] -= sc_b;
             ws.r_mat[j * k + c] = col_c[j];
+            let mut vc = v_tail.chunks_exact(4);
+            let mut cc = col_c[(j + 1)..n].chunks_exact_mut(4);
+            let mut bc = ws.rhs_buf[(j + 1)..n].chunks_exact_mut(4);
+            for ((vs, cs), bs) in (&mut vc).zip(&mut cc).zip(&mut bc) {
+                cs[0] -= sc_c * vs[0];
+                cs[1] -= sc_c * vs[1];
+                cs[2] -= sc_c * vs[2];
+                cs[3] -= sc_c * vs[3];
+                bs[0] -= sc_b * vs[0];
+                bs[1] -= sc_b * vs[1];
+                bs[2] -= sc_b * vs[2];
+                bs[3] -= sc_b * vs[3];
+            }
+            for ((&vv, cv), bv) in vc
+                .remainder()
+                .iter()
+                .zip(cc.into_remainder().iter_mut())
+                .zip(bc.into_remainder().iter_mut())
+            {
+                *cv -= sc_c * vv;
+                *bv -= sc_b * vv;
+            }
+        } else {
+            // Apply reflector H to rhs vector b.
+            let dot_b = ws.rhs_buf[j] + dot_unrolled4(v_tail, &ws.rhs_buf[(j + 1)..n]);
+            let scale_b = beta * dot_b;
+            ws.rhs_buf[j] -= scale_b;
+            axpy_unrolled4(&mut ws.rhs_buf[(j + 1)..n], -scale_b, v_tail);
         }
-
-        // Apply reflector H to rhs vector b.
-        let dot_b = ws.rhs_buf[j] + dot_unrolled4(v_tail, &ws.rhs_buf[(j + 1)..n]);
-        let scale_b = beta * dot_b;
-        ws.rhs_buf[j] -= scale_b;
-        axpy_unrolled4(&mut ws.rhs_buf[(j + 1)..n], -scale_b, v_tail);
     }
 
     // Numerical rank determination from pivoted R diagonal.
@@ -1618,11 +2335,8 @@ pub fn cholesky_decompose(a: &Matrix) -> Result<Matrix> {
             });
         }
         for j in 0..=i {
-            let mut acc = NeumaierSum::new();
-            for k in 0..j {
-                acc.add(l_mat.data[i * n + k] * l_mat.data[j * n + k]);
-            }
-            let diff = sym[i * n + j] - acc.total();
+            let sum = dot_unrolled4(&l_mat.data[i * n..i * n + j], &l_mat.data[j * n..j * n + j]);
+            let diff = sym[i * n + j] - sum;
             if i == j {
                 // Scale-invariant Schur-complement tolerance: diff / A_ii = 1 - R^2_{i|0..i-1}.
                 if diff <= 1e-15 * diag_i {

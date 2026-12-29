@@ -481,48 +481,56 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
     let k_raw = col_names.len();
     // Single flat column-major buffer [(k_raw + 1) * n_kept]: col 0 = y_kept, cols 1..=k_raw = X_kept.
     let mut raw_cols_flat = vec![0.0; (k_raw + 1) * n_kept];
-    for (row_i, &orig) in index.kept_indices.iter().enumerate() {
-        let obs = &panel.observations[orig];
-        raw_cols_flat[row_i] = obs.outcome;
+    let fill_row = |dst: &mut [f64], row_i: usize, obs: &DepositPanelObs| {
+        dst[row_i] = obs.outcome;
         let hhi = obs.bank_hhi;
 
         match config.spec {
             DssModelSpec::SymmetricBankFe => {
                 for lag in 0..=lags {
                     let dr = rate_at_lag(obs, lag);
-                    raw_cols_flat[(1 + lag) * n_kept + row_i] = dr;
-                    raw_cols_flat[(1 + n_lag_terms + lag) * n_kept + row_i] = dr * hhi;
+                    dst[(1 + lag) * n_kept + row_i] = dr;
+                    dst[(1 + n_lag_terms + lag) * n_kept + row_i] = dr * hhi;
                 }
             }
             DssModelSpec::AsymmetricBankFe | DssModelSpec::AsymmetricTwoWayFeBankShock => {
                 for lag in 0..=lags {
                     let (rp, rm) = split_rate_change(rate_at_lag(obs, lag));
-                    raw_cols_flat[(1 + lag) * n_kept + row_i] = rp;
-                    raw_cols_flat[(1 + n_lag_terms + lag) * n_kept + row_i] = rm;
-                    raw_cols_flat[(1 + 2 * n_lag_terms + lag) * n_kept + row_i] = rp * hhi;
-                    raw_cols_flat[(1 + 3 * n_lag_terms + lag) * n_kept + row_i] = rm * hhi;
+                    dst[(1 + lag) * n_kept + row_i] = rp;
+                    dst[(1 + n_lag_terms + lag) * n_kept + row_i] = rm;
+                    dst[(1 + 2 * n_lag_terms + lag) * n_kept + row_i] = rp * hhi;
+                    dst[(1 + 3 * n_lag_terms + lag) * n_kept + row_i] = rm * hhi;
                 }
             }
             DssModelSpec::SymmetricTwoWayFe => {
                 for lag in 0..=lags {
                     let dr = rate_at_lag(obs, lag);
-                    raw_cols_flat[(1 + lag) * n_kept + row_i] = dr * hhi;
+                    dst[(1 + lag) * n_kept + row_i] = dr * hhi;
                 }
             }
             DssModelSpec::AsymmetricTwoWayFe => {
                 for lag in 0..=lags {
                     let (rp, rm) = split_rate_change(rate_at_lag(obs, lag));
-                    raw_cols_flat[(1 + lag) * n_kept + row_i] = rp * hhi;
-                    raw_cols_flat[(1 + n_lag_terms + lag) * n_kept + row_i] = rm * hhi;
+                    dst[(1 + lag) * n_kept + row_i] = rp * hhi;
+                    dst[(1 + n_lag_terms + lag) * n_kept + row_i] = rm * hhi;
                 }
             }
         }
 
         if let Some(hc) = hhi_main_col_raw {
-            raw_cols_flat[(1 + hc) * n_kept + row_i] = hhi;
+            dst[(1 + hc) * n_kept + row_i] = hhi;
         }
         for c in 0..n_controls {
-            raw_cols_flat[(1 + ctrl_start_col + c) * n_kept + row_i] = obs.controls[c];
+            dst[(1 + ctrl_start_col + c) * n_kept + row_i] = obs.controls[c];
+        }
+    };
+    if index.dropped_singletons == 0 {
+        for (row_i, obs) in panel.observations.iter().enumerate() {
+            fill_row(&mut raw_cols_flat, row_i, obs);
+        }
+    } else {
+        for (row_i, &orig) in index.kept_indices.iter().enumerate() {
+            fill_row(&mut raw_cols_flat, row_i, &panel.observations[orig]);
         }
     }
 
@@ -530,8 +538,39 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
         .as_ref()
         .map(|w| index.kept_indices.iter().map(|&orig| w[orig]).collect());
 
-    let y_kept = raw_cols_flat[0..n_kept].to_vec();
-    let demeaned = demean_flat_columns(index, &raw_cols_flat, k_raw, kept_weights, &eff_twfe)?;
+    // Compute tss_full directly from raw_cols_flat[0..n_kept] before dropping it (avoids cloning y_kept).
+    let tss_full = {
+        let y_raw = &raw_cols_flat[0..n_kept];
+        match kept_weights.as_deref() {
+            Some(w) => {
+                let y_mean = dot_unrolled4(w, y_raw) / sum_unrolled4(w);
+                let mut tss_f = NeumaierSum::new();
+                for (&yi, &wi) in y_raw.iter().zip(w.iter()) {
+                    let dy = yi - y_mean;
+                    tss_f.add(wi * dy * dy);
+                }
+                tss_f.total()
+            }
+            None => {
+                let y_mean = sum_unrolled4(y_raw) / (n_kept as f64);
+                let mut tss_f = NeumaierSum::new();
+                let mut yc = y_raw.chunks_exact(4);
+                for chunk in &mut yc {
+                    let d0 = chunk[0] - y_mean;
+                    let d1 = chunk[1] - y_mean;
+                    let d2 = chunk[2] - y_mean;
+                    let d3 = chunk[3] - y_mean;
+                    tss_f.add((d0 * d0 + d1 * d1) + (d2 * d2 + d3 * d3));
+                }
+                for &yv in yc.remainder() {
+                    let d = yv - y_mean;
+                    tss_f.add(d * d);
+                }
+                tss_f.total()
+            }
+        }
+    };
+    let mut demeaned = demean_flat_columns(index, &raw_cols_flat, k_raw, kept_weights, &eff_twfe)?;
     drop(raw_cols_flat);
 
     // Auto-drop time-invariant bank_hhi main effect if absorbed by FEs; fail on any other collinear regressor.
@@ -575,14 +614,15 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
     let hike_hhi_cols = remap(&hike_hhi_cols);
     let cut_hhi_cols = remap(&cut_hhi_cols);
 
-    // Solve OLS, residuals, and cluster VCOV directly on flat column-major slices (zero N x K transpose!).
+    // Solve OLS, residuals (in-place inside col 0 of proj_cols_flat!), and cluster VCOV directly
+    // on flat column-major slices (zero N x K transpose and zero residuals allocation!).
     let k_active = active_raw_cols.len();
-    let y_tilde = &demeaned.proj_cols_flat[0..n_kept];
+    let w_kept = demeaned.weights.as_deref();
+    let (y_tilde_mut, x_cols_region) = demeaned.proj_cols_flat.split_at_mut(n_kept);
     let active_x_cols: Vec<&[f64]> = active_raw_cols
         .iter()
-        .map(|&raw_j| &demeaned.proj_cols_flat[(raw_j + 1) * n_kept..(raw_j + 2) * n_kept])
+        .map(|&raw_j| &x_cols_region[raw_j * n_kept..(raw_j + 1) * n_kept])
         .collect();
-    let w_kept = demeaned.weights.as_deref();
 
     let mut qr_ws = QrWorkspace::with_capacity(n_kept, k_active);
     let mut ols_coeffs = vec![0.0; k_active];
@@ -590,7 +630,7 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
     let _ = qr_ols_solve_col_slices_into(
         n_kept,
         &active_x_cols,
-        y_tilde,
+        y_tilde_mut,
         w_kept,
         0.0,
         &mut qr_ws,
@@ -598,15 +638,19 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
         ols_bread.as_mut_slice(),
     )?;
 
-    // Residuals e = y_tilde - sum_j beta_j * x_col_j via 4x-unrolled contiguous AXPY.
-    let mut residuals = y_tilde.to_vec();
+    // Compute tss_within before overwriting y_tilde_mut in place with residuals e = y_tilde - X beta.
+    let tss_within = match w_kept {
+        Some(w) => weighted_norm_sq_unrolled4(y_tilde_mut, w),
+        None => norm_sq_unrolled4(y_tilde_mut),
+    };
     for (j, &bj) in ols_coeffs.iter().enumerate() {
-        axpy_unrolled4(&mut residuals, -bj, active_x_cols[j]);
+        axpy_unrolled4(y_tilde_mut, -bj, active_x_cols[j]);
     }
+    let residuals: &[f64] = y_tilde_mut;
 
     let vcov = compute_cluster_vcov_col_slices(
         &active_x_cols,
-        &residuals,
+        residuals,
         &ols_bread,
         w_kept,
         &demeaned.index,
@@ -638,40 +682,10 @@ pub fn estimate_dss(panel: &DepositPanel, config: &DssConfig) -> Result<DssEstim
         });
     }
 
-    // 4x-unrolled block-compensated goodness-of-fit statistics (full R^2, within R^2, adjusted within R^2).
-    let (tss_full, tss_within, rss) = match w_kept {
-        Some(w) => {
-            let y_mean = dot_unrolled4(w, &y_kept) / sum_unrolled4(w);
-            let mut tss_f = NeumaierSum::new();
-            for (&yi, &wi) in y_kept.iter().zip(w.iter()) {
-                let dy = yi - y_mean;
-                tss_f.add(wi * dy * dy);
-            }
-            (
-                tss_f.total(),
-                weighted_norm_sq_unrolled4(y_tilde, w),
-                weighted_norm_sq_unrolled4(&residuals, w),
-            )
-        }
-        None => {
-            let y_mean = sum_unrolled4(&y_kept) / (n_kept as f64);
-            let mut dy_buf = y_kept;
-            let mut dc = dy_buf.chunks_exact_mut(4);
-            for chunk in &mut dc {
-                chunk[0] -= y_mean;
-                chunk[1] -= y_mean;
-                chunk[2] -= y_mean;
-                chunk[3] -= y_mean;
-            }
-            for v in dc.into_remainder() {
-                *v -= y_mean;
-            }
-            (
-                norm_sq_unrolled4(&dy_buf),
-                norm_sq_unrolled4(y_tilde),
-                norm_sq_unrolled4(&residuals),
-            )
-        }
+    // 4x-unrolled block-compensated residual sum of squares (full R^2, within R^2, adjusted within R^2).
+    let rss = match w_kept {
+        Some(w) => weighted_norm_sq_unrolled4(residuals, w),
+        None => norm_sq_unrolled4(residuals),
     };
 
     let r2_full = if tss_full > 0.0 {

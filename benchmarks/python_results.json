@@ -4,8 +4,10 @@
   "numpy_version": "2.6.0",
   "pandas_version": "3.1.2",
   "statsmodels_version": "0.15.0",
-  "peak_rss_mb": 285.984375,
-  "total_wall_ms": 1238.2105870055966,
+  "peak_rss_mb": 287.3515625,
+  "scale_ms_median": 221.5979249740485,
+  "scale_n": 180000,
+  "total_wall_ms": 1953.5367539792787,
   "parity": {
     "dss": {
       "asym_bank_reghdfe": {
@@ -1993,16 +1995,16 @@
       "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity.csv",
       "n_rows": 5000,
       "runs": 3,
-      "load_ms": 2.9037029889877886,
-      "cold_compute_ms": 3.6074369854759425,
+      "load_ms": 4.90799400722608,
+      "cold_compute_ms": 6.192064989591017,
       "warm_compute_runs_ms": [
-        3.4818720014300197,
-        3.456634993199259,
-        3.4765820018947124
+        5.782139021903276,
+        5.698983994079754,
+        5.809330003103241
       ],
-      "median_ms": 3.4765820018947124,
-      "median_compute_ms": 3.4765820018947124,
-      "median_end_to_end_ms": 6.380284990882501,
+      "median_ms": 5.782139021903276,
+      "median_compute_ms": 5.782139021903276,
+      "median_end_to_end_ms": 10.690133029129356,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 5000,
@@ -2033,16 +2035,16 @@
       "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale.csv",
       "n_rows": 180000,
       "runs": 3,
-      "load_ms": 24.523737985873595,
-      "cold_compute_ms": 173.44675899948925,
+      "load_ms": 59.78136300109327,
+      "cold_compute_ms": 161.73886801698245,
       "warm_compute_runs_ms": [
-        115.74912999640219,
-        129.68688798719086,
-        130.71532899630256
+        246.76063397782855,
+        221.5979249740485,
+        209.42355698207393
       ],
-      "median_ms": 129.68688798719086,
-      "median_compute_ms": 129.68688798719086,
-      "median_end_to_end_ms": 154.21062597306445,
+      "median_ms": 221.5979249740485,
+      "median_compute_ms": 221.5979249740485,
+      "median_end_to_end_ms": 281.3792879751418,
       "key_estimates": {
         "spec": "asym-twfe",
         "n_obs": 180000,
@@ -2073,16 +2075,16 @@
       "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/parity_jmps.csv",
       "n_banks": 500,
       "runs": 3,
-      "load_ms": 1.8180650076828897,
-      "cold_compute_ms": 7.7871319954283535,
+      "load_ms": 1.809943001717329,
+      "cold_compute_ms": 8.0652869946789,
       "warm_compute_runs_ms": [
-        7.806127978255972,
-        7.781952008372173,
-        8.180486998753622
+        8.017897984245792,
+        8.038407017011195,
+        7.92647700291127
       ],
-      "median_ms": 7.806127978255972,
-      "median_compute_ms": 7.806127978255972,
-      "median_end_to_end_ms": 9.624192985938862,
+      "median_ms": 8.017897984245792,
+      "median_compute_ms": 8.017897984245792,
+      "median_end_to_end_ms": 9.827840985963121,
       "key_estimates": {
         "n_banks": 500,
         "grid_cells": 50,
@@ -2226,16 +2228,16 @@
       "input_path": "/tmp/rust-econ-fleet/repos/depositbeta-rs/benchmarks/data/scale_jmps.csv",
       "n_banks": 4500,
       "runs": 3,
-      "load_ms": 7.880235993070528,
-      "cold_compute_ms": 14.064955990761518,
+      "load_ms": 7.222159998491406,
+      "cold_compute_ms": 19.371161004528403,
       "warm_compute_runs_ms": [
-        11.818942002719268,
-        12.242402997799218,
-        11.997915979009122
+        20.00713101006113,
+        20.562699006404728,
+        21.750960004283115
       ],
-      "median_ms": 11.997915979009122,
-      "median_compute_ms": 11.997915979009122,
-      "median_end_to_end_ms": 19.87815197207965,
+      "median_ms": 20.562699006404728,
+      "median_compute_ms": 20.562699006404728,
+      "median_end_to_end_ms": 27.784859004896134,
       "key_estimates": {
         "n_banks": 4500,
         "grid_cells": 50,
@@ -2380,8 +2382,8 @@
     "source_dir": "/tmp/rust-econ-fleet/real_data",
     "tenor": "2Y",
     "n_panel_rows": 2807,
-    "load_ms": 509.6905479731504,
-    "compute_ms": 5.6244230072479695,
+    "load_ms": 812.035212002229,
+    "compute_ms": 8.790002000750974,
     "dss_asymmetric_bank_fe": {
       "spec": "asym-bank",
       "n_obs": 2804,

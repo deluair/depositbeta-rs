@@ -208,6 +208,7 @@ struct ClusterMeatWorkspace {
     s_block: Vec<f64>,
     rhs_t_buf: Vec<f64>,
     bm_buf: Option<Matrix>,
+    vcov_buf: Option<Matrix>,
     vc_buf: Vec<f64>,
     wald_r_beta: Vec<f64>,
     wald_diff: Vec<f64>,
@@ -455,13 +456,14 @@ fn meat_twoway_fused_one_to_one_ws(
     meat
 }
 
-/// Evaluates sandwich product `scale * bread * meat * bread` reusing `ws.rhs_t_buf` and `ws.bm_buf`.
-fn sandwich_with_ws(
+/// Evaluates sandwich product `scale * bread * meat * bread` reusing `ws.rhs_t_buf`,
+/// `ws.bm_buf`, and `ws.vcov_buf` with zero heap allocations on warm calls.
+fn sandwich_with_ws<'a>(
     bread: &Matrix,
     meat: &Matrix,
     scale: f64,
-    ws: &mut ClusterMeatWorkspace,
-) -> Result<Matrix> {
+    ws: &'a mut ClusterMeatWorkspace,
+) -> Result<&'a mut Matrix> {
     let k = bread.rows();
     ws.rhs_t_buf.resize(k * k, 0.0);
     let need_init = match &ws.bm_buf {
@@ -470,6 +472,7 @@ fn sandwich_with_ws(
     };
     if need_init {
         ws.bm_buf = Some(Matrix::zeros(k, k));
+        ws.vcov_buf = Some(Matrix::zeros(k, k));
     }
     let bm = ws
         .bm_buf
@@ -478,9 +481,15 @@ fn sandwich_with_ws(
             context: "cluster::sandwich_with_ws",
             detail: "missing bm_buf".to_string(),
         })?;
+    let v = ws
+        .vcov_buf
+        .as_mut()
+        .ok_or(DepositbetaError::NumericalInstability {
+            context: "cluster::sandwich_with_ws",
+            detail: "missing vcov_buf".to_string(),
+        })?;
     bread.matmul_into(meat, &mut ws.rhs_t_buf, bm)?;
-    let mut v = Matrix::zeros(k, k);
-    bm.matmul_into(bread, &mut ws.rhs_t_buf, &mut v)?;
+    bm.matmul_into(bread, &mut ws.rhs_t_buf, v)?;
     if (scale - 1.0).abs() > 0.0 {
         for val in v.as_mut_slice() {
             *val *= scale;
@@ -790,14 +799,27 @@ pub(crate) fn compute_cluster_vcov_col_slices(
     };
 
     let mut meat_ws = ClusterMeatWorkspace::default();
-    let mut raw_vcov = match config.vcov_type {
+    let raw_vcov: &mut Matrix = match config.vcov_type {
         VcovType::Homoskedastic => {
             let rss = match weights {
                 Some(w) => weighted_norm_sq_unrolled4(residuals, w),
                 None => norm_sq_unrolled4(residuals),
             };
             let sigma2 = rss * dof_multiplier;
-            let mut v = Matrix::zeros(k, k);
+            let need_init = match &meat_ws.vcov_buf {
+                Some(m) => m.rows() != k || m.cols() != k,
+                None => true,
+            };
+            if need_init {
+                meat_ws.vcov_buf = Some(Matrix::zeros(k, k));
+            }
+            let v = meat_ws
+                .vcov_buf
+                .as_mut()
+                .ok_or(DepositbetaError::NumericalInstability {
+                    context: "cluster::compute_cluster_vcov_col_slices",
+                    detail: "missing vcov_buf".to_string(),
+                })?;
             for (dst, &b_val) in v.as_mut_slice().iter_mut().zip(bread.as_slice().iter()) {
                 *dst = sigma2 * b_val;
             }
@@ -908,7 +930,7 @@ pub(crate) fn compute_cluster_vcov_col_slices(
     };
 
     finalize_vcov_result(
-        &mut raw_vcov,
+        raw_vcov,
         k,
         g_i,
         g_t,
@@ -1119,6 +1141,9 @@ fn meat_twoway_fused_one_to_one_col_slices(
         let mut bank_sc = vec![NeumaierSum::new(); k * g_i];
         let mut time_sc = vec![NeumaierSum::new(); k * g_t];
         let mut s_block = vec![0.0; k * OBS_MEAT_BLOCK];
+        let mut wr_block = vec![0.0; OBS_MEAT_BLOCK];
+        let mut b_u32 = vec![0u32; OBS_MEAT_BLOCK];
+        let mut t_u32 = vec![0u32; OBS_MEAT_BLOCK];
         let mut it_accs = vec![NeumaierSum::new(); k * k];
 
         let mut pos = start;
@@ -1127,29 +1152,36 @@ fn meat_twoway_fused_one_to_one_col_slices(
             let b_sl = &bank_idx[pos..pos + blk];
             let t_sl = &time_idx[pos..pos + blk];
             let r_sl = &residuals[pos..pos + blk];
+            match weights {
+                Some(w) => {
+                    let w_sl = &w[pos..pos + blk];
+                    for i in 0..blk {
+                        wr_block[i] = w_sl[i] * r_sl[i];
+                        b_u32[i] = b_sl[i] as u32;
+                        t_u32[i] = t_sl[i] as u32;
+                    }
+                }
+                None => {
+                    wr_block[..blk].copy_from_slice(r_sl);
+                    for i in 0..blk {
+                        b_u32[i] = b_sl[i] as u32;
+                        t_u32[i] = t_sl[i] as u32;
+                    }
+                }
+            }
+            let wr_sl = &wr_block[..blk];
+            let bu_sl = &b_u32[..blk];
+            let tu_sl = &t_u32[..blk];
             for (j, col) in x_cols.iter().enumerate() {
                 let x_sl = &col[pos..pos + blk];
                 let dst = &mut s_block[j * blk..(j + 1) * blk];
                 let bs_j = &mut bank_sc[j * g_i..(j + 1) * g_i];
                 let ts_j = &mut time_sc[j * g_t..(j + 1) * g_t];
-                match weights {
-                    Some(w) => {
-                        let w_sl = &w[pos..pos + blk];
-                        for i in 0..blk {
-                            let s = w_sl[i] * r_sl[i] * x_sl[i];
-                            dst[i] = s;
-                            bs_j[b_sl[i]].add(s);
-                            ts_j[t_sl[i]].add(s);
-                        }
-                    }
-                    None => {
-                        for i in 0..blk {
-                            let s = r_sl[i] * x_sl[i];
-                            dst[i] = s;
-                            bs_j[b_sl[i]].add(s);
-                            ts_j[t_sl[i]].add(s);
-                        }
-                    }
+                for i in 0..blk {
+                    let s = wr_sl[i] * x_sl[i];
+                    dst[i] = s;
+                    bs_j[bu_sl[i] as usize].add(s);
+                    ts_j[tu_sl[i] as usize].add(s);
                 }
             }
             for a in 0..k {
@@ -1508,14 +1540,27 @@ fn compute_cluster_vcov_with_ws(
     };
 
     let x_data = x_tilde.as_slice();
-    let mut raw_vcov = match config.vcov_type {
+    let raw_vcov: &mut Matrix = match config.vcov_type {
         VcovType::Homoskedastic => {
             let rss = match weights {
                 Some(w) => weighted_norm_sq_unrolled4(residuals, w),
                 None => norm_sq_unrolled4(residuals),
             };
             let sigma2 = rss * dof_multiplier;
-            let mut v = Matrix::zeros(k, k);
+            let need_init = match &meat_ws.vcov_buf {
+                Some(m) => m.rows() != k || m.cols() != k,
+                None => true,
+            };
+            if need_init {
+                meat_ws.vcov_buf = Some(Matrix::zeros(k, k));
+            }
+            let v = meat_ws
+                .vcov_buf
+                .as_mut()
+                .ok_or(DepositbetaError::NumericalInstability {
+                    context: "cluster::compute_cluster_vcov_with_ws",
+                    detail: "missing vcov_buf".to_string(),
+                })?;
             for (dst, &b_val) in v.as_mut_slice().iter_mut().zip(bread.as_slice().iter()) {
                 *dst = sigma2 * b_val;
             }
@@ -1628,7 +1673,7 @@ fn compute_cluster_vcov_with_ws(
     };
 
     finalize_vcov_result(
-        &mut raw_vcov,
+        raw_vcov,
         k,
         g_i,
         g_t,

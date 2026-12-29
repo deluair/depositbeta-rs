@@ -193,16 +193,51 @@ pub fn build_panel_index(
         });
     }
 
-    let mut raw_banks = Vec::with_capacity(n_raw.min(8_192));
-    let mut prev_b: Option<u64> = None;
-    for &b in bank_ids {
-        if prev_b != Some(b) {
-            raw_banks.push(b);
-            prev_b = Some(b);
+    // Fast single-pass bank mapping when bank_ids are sorted in contiguous runs (no sort/dedup/bsearch).
+    let sorted_bank_fast = {
+        let mut ok = true;
+        let mut raw_banks_fast = Vec::with_capacity(n_raw.min(8_192));
+        let mut b_idx_fast = Vec::with_capacity(n_raw);
+        let mut last_b = bank_ids[0];
+        raw_banks_fast.push(last_b);
+        b_idx_fast.push(0usize);
+        let mut cur_idx = 0usize;
+        for &bid in &bank_ids[1..] {
+            if bid == last_b {
+                b_idx_fast.push(cur_idx);
+            } else if bid > last_b {
+                last_b = bid;
+                cur_idx += 1;
+                raw_banks_fast.push(bid);
+                b_idx_fast.push(cur_idx);
+            } else {
+                ok = false;
+                break;
+            }
         }
-    }
-    raw_banks.sort_unstable();
-    raw_banks.dedup();
+        if ok {
+            Some((raw_banks_fast, b_idx_fast))
+        } else {
+            None
+        }
+    };
+
+    let (raw_banks, raw_b_idx_pre) = match sorted_bank_fast {
+        Some((rb, bi)) => (rb, Some(bi)),
+        None => {
+            let mut rb = Vec::with_capacity(n_raw.min(8_192));
+            let mut prev_b: Option<u64> = None;
+            for &b in bank_ids {
+                if prev_b != Some(b) {
+                    rb.push(b);
+                    prev_b = Some(b);
+                }
+            }
+            rb.sort_unstable();
+            rb.dedup();
+            (rb, None)
+        }
+    };
 
     let mut raw_times = Vec::with_capacity(n_raw.min(256));
     let mut prev_t: Option<i32> = None;
@@ -215,96 +250,149 @@ pub fn build_panel_index(
     raw_times.sort_unstable();
     raw_times.dedup();
 
-    let mut raw_b_idx = Vec::with_capacity(n_raw);
+    // Direct fast lookup for compact time spans; fallback to binary search.
+    let min_t = raw_times[0];
+    let max_t = raw_times[raw_times.len() - 1];
+    let t_span = (i64::from(max_t) - i64::from(min_t)) as usize;
+    let time_lut = if t_span < 8_192 {
+        let mut lut = vec![usize::MAX; t_span + 1];
+        for (idx, &tid) in raw_times.iter().enumerate() {
+            lut[(i64::from(tid) - i64::from(min_t)) as usize] = idx;
+        }
+        Some(lut)
+    } else {
+        None
+    };
+
+    let raw_b_idx = match raw_b_idx_pre {
+        Some(bi) => bi,
+        None => {
+            let mut bi = Vec::with_capacity(n_raw);
+            let mut cached_b: Option<(u64, usize)> = None;
+            for &bid in bank_ids {
+                let b = match cached_b {
+                    Some((prev_id, prev_idx)) if prev_id == bid => prev_idx,
+                    _ => {
+                        let idx = raw_banks.binary_search(&bid).map_err(|_| {
+                            DepositbetaError::NumericalInstability {
+                                context: "twfe::build_panel_index",
+                                detail: "raw bank binary_search failed".to_string(),
+                            }
+                        })?;
+                        cached_b = Some((bid, idx));
+                        idx
+                    }
+                };
+                bi.push(b);
+            }
+            bi
+        }
+    };
+
     let mut raw_t_idx = Vec::with_capacity(n_raw);
-    let mut cached_b: Option<(u64, usize)> = None;
-    let mut cached_t: Option<(i32, usize)> = None;
-    for i in 0..n_raw {
-        let bid = bank_ids[i];
-        let b = match cached_b {
-            Some((prev_id, prev_idx)) if prev_id == bid => prev_idx,
-            _ => {
-                let idx = raw_banks.binary_search(&bid).map_err(|_| {
-                    DepositbetaError::NumericalInstability {
-                        context: "twfe::build_panel_index",
-                        detail: "raw bank binary_search failed".to_string(),
+    match &time_lut {
+        Some(lut) => {
+            for &tid in time_ids {
+                raw_t_idx.push(lut[(i64::from(tid) - i64::from(min_t)) as usize]);
+            }
+        }
+        None => {
+            let mut cached_t: Option<(i32, usize)> = None;
+            for &tid in time_ids {
+                let t = match cached_t {
+                    Some((prev_id, prev_idx)) if prev_id == tid => prev_idx,
+                    _ => {
+                        let idx = raw_times.binary_search(&tid).map_err(|_| {
+                            DepositbetaError::NumericalInstability {
+                                context: "twfe::build_panel_index",
+                                detail: "raw time binary_search failed".to_string(),
+                            }
+                        })?;
+                        cached_t = Some((tid, idx));
+                        idx
                     }
-                })?;
-                cached_b = Some((bid, idx));
-                idx
-            }
-        };
-        let tid = time_ids[i];
-        let t = match cached_t {
-            Some((prev_id, prev_idx)) if prev_id == tid => prev_idx,
-            _ => {
-                let idx = raw_times.binary_search(&tid).map_err(|_| {
-                    DepositbetaError::NumericalInstability {
-                        context: "twfe::build_panel_index",
-                        detail: "raw time binary_search failed".to_string(),
-                    }
-                })?;
-                cached_t = Some((tid, idx));
-                idx
-            }
-        };
-        raw_b_idx.push(b);
-        raw_t_idx.push(t);
-    }
-
-    let mut active = vec![true; n_raw];
-    if drop_singletons && mode != FixedEffectMode::PooledIntercept {
-        let check_bank = matches!(
-            mode,
-            FixedEffectMode::BankOnly | FixedEffectMode::BankAndTime
-        );
-        let check_time = matches!(
-            mode,
-            FixedEffectMode::TimeOnly | FixedEffectMode::BankAndTime
-        );
-
-        let mut bank_counts = vec![0u32; raw_banks.len()];
-        let mut time_counts = vec![0u32; raw_times.len()];
-
-        loop {
-            if check_bank {
-                bank_counts.fill(0);
-            }
-            if check_time {
-                time_counts.fill(0);
-            }
-            for i in 0..n_raw {
-                if !active[i] {
-                    continue;
-                }
-                if check_bank {
-                    bank_counts[raw_b_idx[i]] += 1;
-                }
-                if check_time {
-                    time_counts[raw_t_idx[i]] += 1;
-                }
-            }
-
-            let mut dropped_this_pass = 0usize;
-            for i in 0..n_raw {
-                if !active[i] {
-                    continue;
-                }
-                let bank_single = check_bank && bank_counts[raw_b_idx[i]] < 2;
-                let time_single = check_time && time_counts[raw_t_idx[i]] < 2;
-                if bank_single || time_single {
-                    active[i] = false;
-                    dropped_this_pass += 1;
-                }
-            }
-            if dropped_this_pass == 0 {
-                break;
+                };
+                raw_t_idx.push(t);
             }
         }
     }
 
-    let kept_indices: Vec<usize> = (0..n_raw).filter(|&i| active[i]).collect();
-    let dropped_singletons = n_raw - kept_indices.len();
+    let (kept_indices, dropped_singletons) =
+        if drop_singletons && mode != FixedEffectMode::PooledIntercept {
+            let check_bank = matches!(
+                mode,
+                FixedEffectMode::BankOnly | FixedEffectMode::BankAndTime
+            );
+            let check_time = matches!(
+                mode,
+                FixedEffectMode::TimeOnly | FixedEffectMode::BankAndTime
+            );
+
+            let mut bank_counts = vec![0u32; raw_banks.len()];
+            let mut time_counts = vec![0u32; raw_times.len()];
+            if check_bank {
+                for &b in &raw_b_idx {
+                    bank_counts[b] += 1;
+                }
+            }
+            if check_time {
+                for &t in &raw_t_idx {
+                    time_counts[t] += 1;
+                }
+            }
+            let has_bank_single = check_bank && bank_counts.iter().any(|&c| c < 2);
+            let has_time_single = check_time && time_counts.iter().any(|&c| c < 2);
+
+            if !has_bank_single && !has_time_single {
+                ((0..n_raw).collect::<Vec<usize>>(), 0usize)
+            } else {
+                let mut active = vec![true; n_raw];
+                let mut first_pass = true;
+                loop {
+                    if !first_pass {
+                        if check_bank {
+                            bank_counts.fill(0);
+                        }
+                        if check_time {
+                            time_counts.fill(0);
+                        }
+                        for i in 0..n_raw {
+                            if !active[i] {
+                                continue;
+                            }
+                            if check_bank {
+                                bank_counts[raw_b_idx[i]] += 1;
+                            }
+                            if check_time {
+                                time_counts[raw_t_idx[i]] += 1;
+                            }
+                        }
+                    }
+                    first_pass = false;
+
+                    let mut dropped_this_pass = 0usize;
+                    for i in 0..n_raw {
+                        if !active[i] {
+                            continue;
+                        }
+                        let bank_single = check_bank && bank_counts[raw_b_idx[i]] < 2;
+                        let time_single = check_time && time_counts[raw_t_idx[i]] < 2;
+                        if bank_single || time_single {
+                            active[i] = false;
+                            dropped_this_pass += 1;
+                        }
+                    }
+                    if dropped_this_pass == 0 {
+                        break;
+                    }
+                }
+                let kept: Vec<usize> = (0..n_raw).filter(|&i| active[i]).collect();
+                let dropped = n_raw - kept.len();
+                (kept, dropped)
+            }
+        } else {
+            ((0..n_raw).collect::<Vec<usize>>(), 0usize)
+        };
     if kept_indices.is_empty() {
         return Err(DepositbetaError::InsufficientDegreesOfFreedom {
             n_obs: 0,
@@ -354,19 +442,70 @@ pub fn build_panel_index(
     let n_times = unique_time_ids.len();
 
     // Compute exact connected components C of the bipartite bank-time graph.
-    let mut uf = UnionFind::new(n_banks + n_times);
-    for (&b, &t) in bank_idx.iter().zip(time_idx.iter()) {
-        uf.union(b, n_banks + t);
-    }
-    let mut seen_root = vec![false; n_banks + n_times];
-    let mut connected_components = 0usize;
-    for node in 0..(n_banks + n_times) {
-        let root = uf.find(node);
-        if !seen_root[root] {
-            seen_root[root] = true;
-            connected_components += 1;
+    // Fast bitmask closure when n_times <= 64 avoids 180,000 Union-Find calls.
+    let connected_components = if n_times <= 64 && n_banks > 0 {
+        let all_t_mask = if n_times == 64 {
+            u64::MAX
+        } else {
+            (1u64 << n_times) - 1
+        };
+        let mut bank_masks = vec![0u64; n_banks];
+        for (&b, &t) in bank_idx.iter().zip(time_idx.iter()) {
+            bank_masks[b] |= 1u64 << t;
         }
-    }
+        let mut reach = bank_masks[0];
+        if reach != all_t_mask {
+            for _ in 0..n_times {
+                let prev = reach;
+                for &m in &bank_masks {
+                    if (m & reach) != 0 {
+                        reach |= m;
+                    }
+                }
+                if reach == all_t_mask || reach == prev {
+                    break;
+                }
+            }
+        }
+        if reach == all_t_mask && bank_masks.iter().all(|&m| m != 0) {
+            1
+        } else {
+            let mut uf = UnionFind::new(n_banks + n_times);
+            for (b, &m_init) in bank_masks.iter().enumerate() {
+                let mut m = m_init;
+                while m != 0 {
+                    let t = m.trailing_zeros() as usize;
+                    m &= m - 1;
+                    uf.union(b, n_banks + t);
+                }
+            }
+            let mut seen_root = vec![false; n_banks + n_times];
+            let mut comps = 0usize;
+            for node in 0..(n_banks + n_times) {
+                let root = uf.find(node);
+                if !seen_root[root] {
+                    seen_root[root] = true;
+                    comps += 1;
+                }
+            }
+            comps
+        }
+    } else {
+        let mut uf = UnionFind::new(n_banks + n_times);
+        for (&b, &t) in bank_idx.iter().zip(time_idx.iter()) {
+            uf.union(b, n_banks + t);
+        }
+        let mut seen_root = vec![false; n_banks + n_times];
+        let mut comps = 0usize;
+        for node in 0..(n_banks + n_times) {
+            let root = uf.find(node);
+            if !seen_root[root] {
+                seen_root[root] = true;
+                comps += 1;
+            }
+        }
+        comps
+    };
 
     let absorbed_dof = match mode {
         FixedEffectMode::PooledIntercept => 1,
@@ -1058,6 +1197,7 @@ fn validate_weights(
 /// Symmetric Kaczmarz Conjugate Gradient vector buffers across repeated column or bootstrap projections.
 pub struct ProjectionWorkspace {
     buf: GroupBuffers,
+    scaled_weights: Option<Vec<f64>>,
     x_cg: Vec<f64>,
     r_cg: Vec<f64>,
     p_cg: Vec<f64>,
@@ -1068,8 +1208,11 @@ impl ProjectionWorkspace {
     /// Creates a pre-allocated projection workspace for `index` and `weights`.
     pub fn new(index: &PanelIndex, weights: Option<&[f64]>) -> Self {
         let n = index.kept_indices.len();
+        let mut buf = GroupBuffers::new(index, weights);
+        let scaled_weights = buf.scaled_weights.take();
         Self {
-            buf: GroupBuffers::new(index, weights),
+            buf,
+            scaled_weights,
             x_cg: vec![0.0; n],
             r_cg: vec![0.0; n],
             p_cg: vec![0.0; n],
@@ -1145,8 +1288,7 @@ impl ProjectionWorkspace {
         };
         let v_work: &[f64] = v_owned.as_deref().unwrap_or(v);
         let work_inf = if v_owned.is_some() { 1.0 } else { v_inf };
-        let scaled_w_owned = self.buf.scaled_weights.clone();
-        let eff_weights: Option<&[f64]> = scaled_w_owned.as_deref().or(weights);
+        let eff_weights: Option<&[f64]> = self.scaled_weights.as_deref().or(weights);
 
         v_tilde.copy_from_slice(v_work);
 
@@ -1579,6 +1721,810 @@ pub(crate) struct FlatDemeanedColumns {
     pub diagnostics: ProjectionDiagnostics,
 }
 
+/// Attempts an exact dense Schur-complement TWFE projection on all `total_cols = k + 1` columns
+/// simultaneously when `min(G_I, G_T) <= 512` and scales/weights are well-behaved.
+///
+/// Fuses finite-checking, infinity norms, original column norms, group sums, and residual checks
+/// into 2 parallel passes over the data with ZERO `PanelIndex` cloning.
+///
+/// Returns `Ok(Some((proj_cols_flat, diagnostics)))` if every column passes `config.tolerance * v_inf`,
+/// or `Ok(None)` to fall back cleanly to `SymmetricKaczmarzCg`.
+fn try_schur_demean_flat_columns(
+    index: &PanelIndex,
+    raw_cols_flat: &[f64],
+    k: usize,
+    kept_weights: Option<&[f64]>,
+    config: &TwfeConfig,
+    n_threads: usize,
+) -> Result<Option<(Vec<f64>, ProjectionDiagnostics)>> {
+    const MAX_SCHUR_DIM: usize = 512;
+    let n = index.kept_indices.len();
+    let g_i = index.unique_bank_ids.len();
+    let g_t = index.unique_time_ids.len();
+    let total_cols = k + 1;
+
+    let small_is_time = g_t <= g_i;
+    let (g_s, g_l) = if small_is_time {
+        (g_t, g_i)
+    } else {
+        (g_i, g_t)
+    };
+    if g_s == 0 || g_l == 0 || g_s > MAX_SCHUR_DIM {
+        return Ok(None);
+    }
+
+    // Guard against extreme weight scales (fall back to CG's rescaled GroupBuffers).
+    if let Some(w) = kept_weights {
+        let max_w = w.iter().fold(0.0_f64, |acc, &x| acc.max(x.abs()));
+        if max_w > 0.0 && !(1e-80..=1e80).contains(&max_w) {
+            return Ok(None);
+        }
+    }
+
+    let (small_idx, large_idx): (&[usize], &[usize]) = if small_is_time {
+        (&index.time_idx, &index.bank_idx)
+    } else {
+        (&index.bank_idx, &index.time_idx)
+    };
+
+    // Fast path: unweighted 1-to-1 panel with g_s <= 64 uses a single u64 bitmask per large node
+    // and the exact complement (missing-quarter) identity, cutting S/rhs/alpha build by ~100x.
+    let use_bitmask_dense =
+        kept_weights.is_none() && g_s <= 64 && n.saturating_mul(2) > g_l.saturating_mul(g_s);
+
+    let mut v_infs = vec![0.0_f64; total_cols];
+    let mut orig_norms = vec![0.0_f64; k];
+    let mut non_finite_err: Option<(usize, usize)> = None;
+
+    let (large_sums_all, small_sums_all, s_full, small_w, large_inv_w, masks_opt, csr_opt) =
+        if use_bitmask_dense {
+            let all_mask = if g_s == 64 {
+                u64::MAX
+            } else {
+                (1u64 << g_s) - 1
+            };
+            let mut masks = vec![0u64; g_l];
+            let mut all_unique = true;
+            for (&l, &s) in large_idx.iter().zip(small_idx.iter()) {
+                let bit = 1u64 << s;
+                if (masks[l] & bit) != 0 {
+                    all_unique = false;
+                    break;
+                }
+                masks[l] |= bit;
+            }
+            if !all_unique {
+                for (col_idx, v_inf_slot) in v_infs.iter_mut().enumerate() {
+                    let col = &raw_cols_flat[col_idx * n..(col_idx + 1) * n];
+                    let mut v_inf = 0.0_f64;
+                    for (row_i, &x) in col.iter().enumerate() {
+                        if !x.is_finite() {
+                            return Err(DepositbetaError::NonFiniteValue {
+                                field: "raw_cols_flat",
+                                index: col_idx * n + row_i,
+                            });
+                        }
+                        let ax = x.abs();
+                        if ax > v_inf {
+                            v_inf = ax;
+                        }
+                    }
+                    if v_inf > 0.0 && !(1e-80..=1e80).contains(&v_inf) {
+                        return Ok(None);
+                    }
+                    *v_inf_slot = v_inf;
+                }
+                for (j, slot) in orig_norms.iter_mut().enumerate() {
+                    *slot = weighted_norm(&raw_cols_flat[(j + 1) * n..(j + 2) * n], kept_weights);
+                }
+                let (ls, ss, sf, sw, liw, csr) = build_schur_general(
+                    large_idx,
+                    small_idx,
+                    g_l,
+                    g_s,
+                    raw_cols_flat,
+                    total_cols,
+                    n,
+                    kept_weights,
+                    n_threads,
+                );
+                (ls, ss, sf, sw, liw, None, Some(csr))
+            } else {
+                // Fused Pass 1: validate finiteness, compute v_inf, orig_norm, large_sums, small_sums
+                // across columns in parallel (ZERO cross-thread merge!).
+                let mut large_sums = vec![0.0_f64; total_cols * g_l];
+                let mut small_sums = vec![0.0_f64; total_cols * g_s];
+                let mut col_meta = vec![(0.0_f64, 0.0_f64, None::<usize>); total_cols];
+
+                let sum_one_col = |col_in: &[f64],
+                                   l_out: &mut [f64],
+                                   s_out: &mut [f64]|
+                 -> (f64, f64, Option<usize>) {
+                    let mut l_acc = vec![NeumaierSum::new(); g_l];
+                    let mut s_acc = vec![NeumaierSum::new(); g_s];
+                    let mut nsq_outer = NeumaierSum::new();
+                    let mut v_inf = 0.0_f64;
+                    let mut pos = 0usize;
+                    while pos < n {
+                        let end = (pos + 256).min(n);
+                        let mut blk_sq = 0.0_f64;
+                        for i in pos..end {
+                            let v = col_in[i];
+                            if !v.is_finite() {
+                                return (f64::INFINITY, 0.0, Some(i));
+                            }
+                            let av = v.abs();
+                            if av > v_inf {
+                                v_inf = av;
+                            }
+                            blk_sq += v * v;
+                            l_acc[large_idx[i]].add(v);
+                            s_acc[small_idx[i]].add(v);
+                        }
+                        nsq_outer.add(blk_sq);
+                        pos = end;
+                    }
+                    for (dst, acc) in l_out.iter_mut().zip(l_acc.iter()) {
+                        *dst = acc.total();
+                    }
+                    for (dst, acc) in s_out.iter_mut().zip(s_acc.iter()) {
+                        *dst = acc.total();
+                    }
+                    (v_inf, nsq_outer.total().max(0.0).sqrt(), None)
+                };
+
+                if n_threads <= 1 {
+                    for j in 0..total_cols {
+                        col_meta[j] = sum_one_col(
+                            &raw_cols_flat[j * n..(j + 1) * n],
+                            &mut large_sums[j * g_l..(j + 1) * g_l],
+                            &mut small_sums[j * g_s..(j + 1) * g_s],
+                        );
+                    }
+                } else {
+                    thread::scope(|scope| {
+                        let mut handles = Vec::with_capacity(total_cols);
+                        for (j, ((l_sl, s_sl), meta_slot)) in large_sums
+                            .chunks_mut(g_l)
+                            .zip(small_sums.chunks_mut(g_s))
+                            .zip(col_meta.iter_mut())
+                            .enumerate()
+                        {
+                            let col_in = &raw_cols_flat[j * n..(j + 1) * n];
+                            handles.push(scope.spawn(move || {
+                                *meta_slot = sum_one_col(col_in, l_sl, s_sl);
+                            }));
+                        }
+                        for h in handles {
+                            let _ = h.join();
+                        }
+                    });
+                }
+
+                for (j, &(v_inf, nrm, bad_idx)) in col_meta.iter().enumerate() {
+                    if let Some(row_i) = bad_idx {
+                        non_finite_err = Some((j, row_i));
+                        break;
+                    }
+                    if v_inf > 0.0 && !(1e-80..=1e80).contains(&v_inf) {
+                        return Ok(None);
+                    }
+                    v_infs[j] = v_inf;
+                    if j > 0 {
+                        orig_norms[j - 1] = nrm;
+                    }
+                }
+                if let Some((j, row_i)) = non_finite_err {
+                    return Err(DepositbetaError::NonFiniteValue {
+                        field: "raw_cols_flat",
+                        index: j * n + row_i,
+                    });
+                }
+
+                // Build exact Schur complement S = diag(small_w) - (sum_inv_wl * 11^T - 1 u^T - u 1^T + M_pair)
+                // using only missing quarters per large node!
+                let mut small_w = vec![0.0_f64; g_s];
+                let mut large_inv_w = vec![0.0_f64; g_l];
+                let mut sum_inv_wl = NeumaierSum::new();
+                let mut u_acc = vec![NeumaierSum::new(); g_s];
+                let mut m_pair = vec![NeumaierSum::new(); g_s * g_s];
+
+                for (l, &m) in masks.iter().enumerate() {
+                    let cnt = m.count_ones();
+                    if cnt == 0 {
+                        continue;
+                    }
+                    let inv_wl = 1.0 / (cnt as f64);
+                    large_inv_w[l] = inv_wl;
+                    sum_inv_wl.add(inv_wl);
+
+                    let mut pres = m;
+                    while pres != 0 {
+                        let s = pres.trailing_zeros() as usize;
+                        pres &= pres - 1;
+                        small_w[s] += 1.0;
+                    }
+
+                    let mut miss = (!m) & all_mask;
+                    while miss != 0 {
+                        let s1 = miss.trailing_zeros() as usize;
+                        miss &= miss - 1;
+                        u_acc[s1].add(inv_wl);
+                        m_pair[s1 * g_s + s1].add(inv_wl);
+                        let mut miss2 = miss;
+                        while miss2 != 0 {
+                            let s2 = miss2.trailing_zeros() as usize;
+                            miss2 &= miss2 - 1;
+                            m_pair[s1 * g_s + s2].add(inv_wl);
+                        }
+                    }
+                }
+
+                let tot_inv = sum_inv_wl.total();
+                let u: Vec<f64> = u_acc.iter().map(NeumaierSum::total).collect();
+                let mut s_full = vec![0.0_f64; g_s * g_s];
+                for s1 in 0..g_s {
+                    for s2 in s1..g_s {
+                        let gram = (tot_inv - u[s1] - u[s2]) + m_pair[s1 * g_s + s2].total();
+                        let val = if s1 == s2 { small_w[s1] - gram } else { -gram };
+                        s_full[s1 * g_s + s2] = val;
+                        s_full[s2 * g_s + s1] = val;
+                    }
+                }
+                (
+                    large_sums,
+                    small_sums,
+                    s_full,
+                    small_w,
+                    large_inv_w,
+                    Some(masks),
+                    None,
+                )
+            }
+        } else {
+            for (col_idx, v_inf_slot) in v_infs.iter_mut().enumerate() {
+                let col = &raw_cols_flat[col_idx * n..(col_idx + 1) * n];
+                let mut v_inf = 0.0_f64;
+                for (row_i, &x) in col.iter().enumerate() {
+                    if !x.is_finite() {
+                        return Err(DepositbetaError::NonFiniteValue {
+                            field: "raw_cols_flat",
+                            index: col_idx * n + row_i,
+                        });
+                    }
+                    let ax = x.abs();
+                    if ax > v_inf {
+                        v_inf = ax;
+                    }
+                }
+                if v_inf > 0.0 && !(1e-80..=1e80).contains(&v_inf) {
+                    return Ok(None);
+                }
+                *v_inf_slot = v_inf;
+            }
+            for (j, slot) in orig_norms.iter_mut().enumerate() {
+                *slot = weighted_norm(&raw_cols_flat[(j + 1) * n..(j + 2) * n], kept_weights);
+            }
+            let (ls, ss, sf, sw, liw, csr) = build_schur_general(
+                large_idx,
+                small_idx,
+                g_l,
+                g_s,
+                raw_cols_flat,
+                total_cols,
+                n,
+                kept_weights,
+                n_threads,
+            );
+            (ls, ss, sf, sw, liw, None, Some(csr))
+        };
+
+    // Identify connected components and anchor one small node per component.
+    let mut uf = UnionFind::new(g_l + g_s);
+    if let Some(ref masks) = masks_opt {
+        for (l, &m_init) in masks.iter().enumerate() {
+            let mut m = m_init;
+            while m != 0 {
+                let s = m.trailing_zeros() as usize;
+                m &= m - 1;
+                uf.union(l, g_l + s);
+            }
+        }
+    } else if let Some(ref csr) = csr_opt {
+        for l in 0..g_l {
+            for idx in csr.row_ptr[l]..csr.row_ptr[l + 1] {
+                uf.union(l, g_l + csr.col_s[idx]);
+            }
+        }
+    }
+    let mut seen_root = vec![false; g_l + g_s];
+    let mut free_nodes = Vec::with_capacity(g_s);
+    for s in 0..g_s {
+        let root = uf.find(g_l + s);
+        if !seen_root[root] {
+            seen_root[root] = true;
+        } else {
+            free_nodes.push(s);
+        }
+    }
+
+    let m = free_nodes.len();
+    let s_red_chol = if m > 0 {
+        let mut s_red_data = vec![0.0_f64; m * m];
+        for (ri, &s1) in free_nodes.iter().enumerate() {
+            for (ci, &s2) in free_nodes.iter().enumerate() {
+                s_red_data[ri * m + ci] = s_full[s1 * g_s + s2];
+            }
+        }
+        let s_red_mat = Matrix::from_vec(m, m, s_red_data)?;
+        match crate::linalg::cholesky_decompose(&s_red_mat) {
+            Ok(l_mat) => Some(l_mat),
+            Err(_) => return Ok(None),
+        }
+    } else {
+        None
+    };
+
+    // Convert large_sums to large_means, build rhs, solve for lambda, recover alpha for all columns.
+    let mut alpha_all = vec![0.0_f64; total_cols * g_l];
+    let mut lambda_all = vec![0.0_f64; total_cols * g_s];
+    let all_mask = if g_s == 64 {
+        u64::MAX
+    } else {
+        (1u64 << g_s) - 1
+    };
+
+    let mut l_means = vec![0.0_f64; g_l];
+    let mut rhs_s = vec![0.0_f64; g_s];
+    let mut rhs_red = vec![0.0_f64; m];
+    let mut y_fwd = vec![0.0_f64; m];
+    let mut x_sol = vec![0.0_f64; m];
+
+    for j in 0..total_cols {
+        if v_infs[j] == 0.0 {
+            continue;
+        }
+        let l_sum_j = &large_sums_all[j * g_l..(j + 1) * g_l];
+        let s_sum_j = &small_sums_all[j * g_s..(j + 1) * g_s];
+        for l in 0..g_l {
+            l_means[l] = l_sum_j[l] * large_inv_w[l];
+        }
+
+        if let Some(ref masks) = masks_opt {
+            let mut sum_ml = NeumaierSum::new();
+            let mut miss_ml = vec![NeumaierSum::new(); g_s];
+            for (l, &mask) in masks.iter().enumerate() {
+                let ml = l_means[l];
+                sum_ml.add(ml);
+                let mut miss = (!mask) & all_mask;
+                while miss != 0 {
+                    let s = miss.trailing_zeros() as usize;
+                    miss &= miss - 1;
+                    miss_ml[s].add(ml);
+                }
+            }
+            let tot_ml = sum_ml.total();
+            for s in 0..g_s {
+                rhs_s[s] = s_sum_j[s] - (tot_ml - miss_ml[s].total());
+            }
+        } else if let Some(ref csr) = csr_opt {
+            let mut sub_s = vec![NeumaierSum::new(); g_s];
+            for (l, &ml) in l_means.iter().enumerate() {
+                for idx in csr.row_ptr[l]..csr.row_ptr[l + 1] {
+                    sub_s[csr.col_s[idx]].add(csr.weights[idx] * ml);
+                }
+            }
+            for s in 0..g_s {
+                rhs_s[s] = s_sum_j[s] - sub_s[s].total();
+            }
+        }
+
+        let lam_j = &mut lambda_all[j * g_s..(j + 1) * g_s];
+        if let Some(ref l_chol) = s_red_chol {
+            for (ri, &s) in free_nodes.iter().enumerate() {
+                rhs_red[ri] = rhs_s[s];
+            }
+            let l_sl = l_chol.as_slice();
+            for i in 0..m {
+                let s = dot_unrolled4(&l_sl[i * m..i * m + i], &y_fwd[..i]);
+                y_fwd[i] = (rhs_red[i] - s) / l_sl[i * m + i];
+            }
+            for i in (0..m).rev() {
+                let mut acc = NeumaierSum::new();
+                for r in (i + 1)..m {
+                    acc.add(l_sl[r * m + i] * x_sol[r]);
+                }
+                let xi = (y_fwd[i] - acc.total()) / l_sl[i * m + i];
+                if !xi.is_finite() {
+                    return Ok(None);
+                }
+                x_sol[i] = xi;
+            }
+            for (ri, &s) in free_nodes.iter().enumerate() {
+                lam_j[s] = x_sol[ri];
+            }
+        }
+
+        let alp_j = &mut alpha_all[j * g_l..(j + 1) * g_l];
+        if let Some(ref masks) = masks_opt {
+            let mut sum_lam = NeumaierSum::new();
+            for &lv in lam_j.iter() {
+                sum_lam.add(lv);
+            }
+            let tot_lam = sum_lam.total();
+            for (l, &mask) in masks.iter().enumerate() {
+                let mut miss_lam = NeumaierSum::new();
+                let mut miss = (!mask) & all_mask;
+                while miss != 0 {
+                    let s = miss.trailing_zeros() as usize;
+                    miss &= miss - 1;
+                    miss_lam.add(lam_j[s]);
+                }
+                alp_j[l] = l_means[l] - large_inv_w[l] * (tot_lam - miss_lam.total());
+            }
+        } else if let Some(ref csr) = csr_opt {
+            for l in 0..g_l {
+                let mut dot = NeumaierSum::new();
+                for idx in csr.row_ptr[l]..csr.row_ptr[l + 1] {
+                    dot.add(csr.weights[idx] * lam_j[csr.col_s[idx]]);
+                }
+                alp_j[l] = l_means[l] - large_inv_w[l] * dot.total();
+            }
+        }
+    }
+
+    // Fused Pass 2: subtract alpha[l] + lambda[s] into proj_cols_flat, verify exact residual,
+    // and compute projected column norms simultaneously (ZERO extra pass!).
+    let small_inv_w: Vec<f64> = small_w
+        .iter()
+        .map(|&sw| if sw > 0.0 { 1.0 / sw } else { 0.0 })
+        .collect();
+    let mut proj_cols_flat = vec![0.0_f64; total_cols * n];
+    let mut col_stats = vec![(0.0_f64, 0.0_f64); total_cols];
+
+    let project_and_check_col = |j: usize, out_col: &mut [f64]| -> (f64, f64) {
+        if v_infs[j] == 0.0 {
+            out_col.fill(0.0);
+            return (0.0, 0.0);
+        }
+        let in_col = &raw_cols_flat[j * n..(j + 1) * n];
+        let alp_j = &alpha_all[j * g_l..(j + 1) * g_l];
+        let lam_j = &lambda_all[j * g_s..(j + 1) * g_s];
+        let mut l_res = vec![NeumaierSum::new(); g_l];
+        let mut s_res = vec![NeumaierSum::new(); g_s];
+        let mut nsq_outer = NeumaierSum::new();
+        let mut pos = 0usize;
+        match kept_weights {
+            Some(w) => {
+                while pos < n {
+                    let end = (pos + 256).min(n);
+                    let mut blk_sq = 0.0_f64;
+                    for i in pos..end {
+                        let l = large_idx[i];
+                        let s = small_idx[i];
+                        let val = in_col[i] - alp_j[l] - lam_j[s];
+                        out_col[i] = val;
+                        let wv = w[i] * val;
+                        blk_sq += wv * val;
+                        l_res[l].add(wv);
+                        s_res[s].add(wv);
+                    }
+                    nsq_outer.add(blk_sq);
+                    pos = end;
+                }
+            }
+            None => {
+                while pos < n {
+                    let end = (pos + 256).min(n);
+                    let mut blk_sq = 0.0_f64;
+                    for i in pos..end {
+                        let l = large_idx[i];
+                        let s = small_idx[i];
+                        let val = in_col[i] - alp_j[l] - lam_j[s];
+                        out_col[i] = val;
+                        blk_sq += val * val;
+                        l_res[l].add(val);
+                        s_res[s].add(val);
+                    }
+                    nsq_outer.add(blk_sq);
+                    pos = end;
+                }
+            }
+        }
+        let mut max_r = 0.0_f64;
+        for (acc, &iw) in l_res.iter().zip(large_inv_w.iter()) {
+            let m = (acc.total() * iw).abs();
+            if !m.is_finite() {
+                return (f64::INFINITY, 0.0);
+            }
+            if m > max_r {
+                max_r = m;
+            }
+        }
+        for (acc, &iw) in s_res.iter().zip(small_inv_w.iter()) {
+            let m = (acc.total() * iw).abs();
+            if !m.is_finite() {
+                return (f64::INFINITY, 0.0);
+            }
+            if m > max_r {
+                max_r = m;
+            }
+        }
+        (max_r, nsq_outer.total().max(0.0).sqrt())
+    };
+
+    if n_threads <= 1 {
+        for (j, (out_col, st_slot)) in proj_cols_flat
+            .chunks_mut(n)
+            .zip(col_stats.iter_mut())
+            .enumerate()
+        {
+            *st_slot = project_and_check_col(j, out_col);
+        }
+    } else {
+        thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(total_cols);
+            for (j, (out_col, st_slot)) in proj_cols_flat
+                .chunks_mut(n)
+                .zip(col_stats.iter_mut())
+                .enumerate()
+            {
+                handles.push(scope.spawn(move || {
+                    *st_slot = project_and_check_col(j, out_col);
+                }));
+            }
+            for h in handles {
+                let _ = h.join();
+            }
+        });
+    }
+
+    let mut max_orthogonality_residual = 0.0_f64;
+    let mut total_iterations = 0usize;
+    let mut max_iterations_used = 0usize;
+    for j in 0..total_cols {
+        if v_infs[j] == 0.0 {
+            continue;
+        }
+        let rj = col_stats[j].0;
+        if !rj.is_finite() || rj > config.tolerance * v_infs[j] {
+            return Ok(None);
+        }
+        if rj > max_orthogonality_residual {
+            max_orthogonality_residual = rj;
+        }
+        total_iterations += 1;
+        max_iterations_used = 1;
+    }
+
+    let mut relative_column_norms = Vec::with_capacity(k);
+    let mut collinear_columns = Vec::new();
+    for (j, &orig) in orig_norms.iter().enumerate() {
+        let proj = col_stats[j + 1].1;
+        let rel = if orig > 0.0 { proj / orig } else { 0.0 };
+        relative_column_norms.push(rel);
+        if rel <= config.collinearity_tol {
+            collinear_columns.push(j);
+        }
+    }
+
+    Ok(Some((
+        proj_cols_flat,
+        ProjectionDiagnostics {
+            max_iterations_used,
+            total_iterations,
+            max_orthogonality_residual,
+            relative_column_norms,
+            collinear_columns,
+        },
+    )))
+}
+
+struct LargeToSmallCsr {
+    row_ptr: Vec<usize>,
+    col_s: Vec<usize>,
+    weights: Vec<f64>,
+}
+
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn build_schur_general(
+    large_idx: &[usize],
+    small_idx: &[usize],
+    g_l: usize,
+    g_s: usize,
+    raw_cols_flat: &[f64],
+    total_cols: usize,
+    n: usize,
+    kept_weights: Option<&[f64]>,
+    n_threads: usize,
+) -> (
+    Vec<f64>,
+    Vec<f64>,
+    Vec<f64>,
+    Vec<f64>,
+    Vec<f64>,
+    LargeToSmallCsr,
+) {
+    // Counting sort observations by large_idx and merge duplicate (large, small) weights.
+    let mut counts = vec![0usize; g_l];
+    for &l in large_idx {
+        counts[l] += 1;
+    }
+    let mut offsets = vec![0usize; g_l + 1];
+    for l in 0..g_l {
+        offsets[l + 1] = offsets[l] + counts[l];
+    }
+    let mut cursor = offsets[..g_l].to_vec();
+    let mut flat_sw = vec![(0usize, 0.0_f64); n];
+    match kept_weights {
+        Some(w) => {
+            for ((&l, &s), &wi) in large_idx.iter().zip(small_idx.iter()).zip(w.iter()) {
+                let p = cursor[l];
+                flat_sw[p] = (s, wi);
+                cursor[l] = p + 1;
+            }
+        }
+        None => {
+            for (&l, &s) in large_idx.iter().zip(small_idx.iter()) {
+                let p = cursor[l];
+                flat_sw[p] = (s, 1.0);
+                cursor[l] = p + 1;
+            }
+        }
+    }
+
+    let mut row_ptr = Vec::with_capacity(g_l + 1);
+    let mut col_s = Vec::with_capacity(n);
+    let mut weights_csr = Vec::with_capacity(n);
+    let mut large_w_acc = vec![NeumaierSum::new(); g_l];
+    let mut small_w_acc = vec![NeumaierSum::new(); g_s];
+    row_ptr.push(0);
+    for l in 0..g_l {
+        let entries = &mut flat_sw[offsets[l]..offsets[l + 1]];
+        if !entries.is_empty() {
+            entries.sort_unstable_by_key(|&(s, _)| s);
+            let mut cur_s = entries[0].0;
+            let mut acc = NeumaierSum::new();
+            for &(s, wi) in entries.iter() {
+                if s == cur_s {
+                    acc.add(wi);
+                } else {
+                    let wt = acc.total();
+                    if wt > 0.0 {
+                        col_s.push(cur_s);
+                        weights_csr.push(wt);
+                        large_w_acc[l].add(wt);
+                        small_w_acc[cur_s].add(wt);
+                    }
+                    cur_s = s;
+                    acc = NeumaierSum::new();
+                    acc.add(wi);
+                }
+            }
+            let wt = acc.total();
+            if wt > 0.0 {
+                col_s.push(cur_s);
+                weights_csr.push(wt);
+                large_w_acc[l].add(wt);
+                small_w_acc[cur_s].add(wt);
+            }
+        }
+        row_ptr.push(col_s.len());
+    }
+
+    let small_w: Vec<f64> = small_w_acc.iter().map(NeumaierSum::total).collect();
+    let large_inv_w: Vec<f64> = large_w_acc
+        .iter()
+        .map(|a| {
+            let t = a.total();
+            if t > 0.0 {
+                1.0 / t
+            } else {
+                0.0
+            }
+        })
+        .collect();
+
+    // Assemble symmetric Schur complement S = diag(small_w) - sum_l (1/w_l) c_l c_l^T.
+    let mut s_full = vec![0.0_f64; g_s * g_s];
+    for (s, &sw) in small_w.iter().enumerate() {
+        s_full[s * g_s + s] = sw;
+    }
+    for (l, &inv_wl) in large_inv_w.iter().enumerate() {
+        if inv_wl == 0.0 {
+            continue;
+        }
+        let start = row_ptr[l];
+        let end = row_ptr[l + 1];
+        for p in start..end {
+            let sp = col_s[p];
+            let coeff = weights_csr[p] * inv_wl;
+            for q in p..end {
+                let sq = col_s[q];
+                s_full[sp * g_s + sq] -= coeff * weights_csr[q];
+            }
+        }
+    }
+    for s1 in 0..g_s {
+        for s2 in (s1 + 1)..g_s {
+            s_full[s2 * g_s + s1] = s_full[s1 * g_s + s2];
+        }
+    }
+
+    let mut large_sums = vec![0.0_f64; total_cols * g_l];
+    let mut small_sums = vec![0.0_f64; total_cols * g_s];
+    let sum_one_col = |col_in: &[f64], l_out: &mut [f64], s_out: &mut [f64]| {
+        let mut l_acc = vec![NeumaierSum::new(); g_l];
+        let mut s_acc = vec![NeumaierSum::new(); g_s];
+        match kept_weights {
+            Some(w) => {
+                for (((&l, &s), &v), &wi) in large_idx
+                    .iter()
+                    .zip(small_idx.iter())
+                    .zip(col_in.iter())
+                    .zip(w.iter())
+                {
+                    let wv = wi * v;
+                    l_acc[l].add(wv);
+                    s_acc[s].add(wv);
+                }
+            }
+            None => {
+                for ((&l, &s), &v) in large_idx.iter().zip(small_idx.iter()).zip(col_in.iter()) {
+                    l_acc[l].add(v);
+                    s_acc[s].add(v);
+                }
+            }
+        }
+        for (dst, acc) in l_out.iter_mut().zip(l_acc.iter()) {
+            *dst = acc.total();
+        }
+        for (dst, acc) in s_out.iter_mut().zip(s_acc.iter()) {
+            *dst = acc.total();
+        }
+    };
+
+    if n_threads <= 1 {
+        for j in 0..total_cols {
+            sum_one_col(
+                &raw_cols_flat[j * n..(j + 1) * n],
+                &mut large_sums[j * g_l..(j + 1) * g_l],
+                &mut small_sums[j * g_s..(j + 1) * g_s],
+            );
+        }
+    } else {
+        thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(total_cols);
+            for (j, (l_sl, s_sl)) in large_sums
+                .chunks_mut(g_l)
+                .zip(small_sums.chunks_mut(g_s))
+                .enumerate()
+            {
+                let col_in = &raw_cols_flat[j * n..(j + 1) * n];
+                handles.push(scope.spawn(move || {
+                    sum_one_col(col_in, l_sl, s_sl);
+                }));
+            }
+            for h in handles {
+                let _ = h.join();
+            }
+        });
+    }
+
+    (
+        large_sums,
+        small_sums,
+        s_full,
+        small_w,
+        large_inv_w,
+        LargeToSmallCsr {
+            row_ptr,
+            col_s,
+            weights: weights_csr,
+        },
+    )
+}
+
 /// Projects a pre-extracted flat column-major buffer `[y_kept | x_col_0 | ... | x_col_{k-1}]`
 /// onto $\operatorname{col}(D)^\perp$ across `std::thread::scope` worker threads.
 pub(crate) fn demean_flat_columns(
@@ -1593,10 +2539,6 @@ pub(crate) fn demean_flat_columns(
     let total_cols = k + 1;
     let w_ref = kept_weights.as_deref();
 
-    let orig_norms: Vec<f64> = (0..k)
-        .map(|j| weighted_norm(&raw_cols_flat[(j + 1) * n_kept..(j + 2) * n_kept], w_ref))
-        .collect();
-
     let avail = thread::available_parallelism()
         .map(|p| p.get())
         .unwrap_or(1);
@@ -1605,6 +2547,25 @@ pub(crate) fn demean_flat_columns(
     } else {
         config.num_threads.min(total_cols).max(1)
     };
+
+    if config.mode == FixedEffectMode::BankAndTime
+        && config.algorithm == ProjectionAlgorithm::SymmetricKaczmarzCg
+    {
+        if let Some((proj_cols_flat, diagnostics)) =
+            try_schur_demean_flat_columns(&index, raw_cols_flat, k, w_ref, config, n_threads)?
+        {
+            return Ok(FlatDemeanedColumns {
+                index,
+                proj_cols_flat,
+                weights: kept_weights,
+                diagnostics,
+            });
+        }
+    }
+
+    let orig_norms: Vec<f64> = (0..k)
+        .map(|j| weighted_norm(&raw_cols_flat[(j + 1) * n_kept..(j + 2) * n_kept], w_ref))
+        .collect();
 
     let mut proj_cols_flat = vec![0.0; total_cols * n_kept];
     let mut col_stats: Vec<Option<Result<(usize, f64)>>> = (0..total_cols).map(|_| None).collect();

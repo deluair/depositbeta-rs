@@ -904,10 +904,18 @@ pub fn load_ust_quarterly_rates_csv(path: &Path, tenor: &str) -> Result<Vec<(i32
 
 /// Streams a regression-ready DSS [`DepositPanel`] from CSV.
 ///
+/// Uses a zero-allocation byte-slice fast path for unquoted CSV lines (eliminating
+/// per-field `String` copies across 180,000+ rows) and falls back cleanly to the full
+/// RFC-4180 [`StreamingCsvReader`] if any record contains a quote byte (`"`).
+///
 /// Required columns: `bank_id`, `quarter_id`, `outcome`, `delta_rate`, `bank_hhi`.
 /// Optional columns: `weight`, `delta_rate_lag1`..`delta_rate_lagK`, and any control columns
 /// prefixed with `ctrl_`.
 pub fn load_dss_panel_csv(path: &Path) -> Result<DepositPanel> {
+    if let Some(panel) = try_load_dss_panel_unquoted_fast(path)? {
+        return Ok(panel);
+    }
+
     let mut reader = StreamingCsvReader::open(path)?;
     let idx_bank = reader.require_column("bank_id")?;
     let idx_qtr = reader.require_column("quarter_id")?;
@@ -984,6 +992,234 @@ pub fn load_dss_panel_csv(path: &Path) -> Result<DepositPanel> {
         observations,
         control_names,
     })
+}
+
+fn try_load_dss_panel_unquoted_fast(path: &Path) -> Result<Option<DepositPanel>> {
+    use std::thread;
+
+    let raw_bytes = std::fs::read(path)?;
+    if raw_bytes.is_empty() {
+        return Ok(None);
+    }
+
+    let first_nl = raw_bytes
+        .iter()
+        .position(|&b| b == b'\n')
+        .unwrap_or(raw_bytes.len());
+    let header_bytes = &raw_bytes[..first_nl];
+    if header_bytes.contains(&b'"') {
+        return Ok(None);
+    }
+    let header_str = match std::str::from_utf8(header_bytes) {
+        Ok(s) => s.strip_prefix('\u{feff}').unwrap_or(s),
+        Err(_) => return Ok(None),
+    };
+    let header_trimmed = header_str.strip_suffix('\r').unwrap_or(header_str);
+    let headers: Vec<String> = header_trimmed.split(',').map(str::to_string).collect();
+    let expected_cols = headers.len();
+    let col_idx = |name: &str| headers.iter().position(|h| h == name);
+    let req_col = |name: &str| {
+        col_idx(name).ok_or_else(|| DepositbetaError::ParseError {
+            line: 1,
+            column: name.to_string(),
+            detail: format!("missing required column `{name}`"),
+        })
+    };
+
+    let idx_bank = req_col("bank_id")?;
+    let idx_qtr = req_col("quarter_id")?;
+    let idx_out = req_col("outcome")?;
+    let idx_dr = req_col("delta_rate")?;
+    let idx_hhi = req_col("bank_hhi")?;
+    let idx_w = col_idx("weight");
+
+    let mut lag_cols: Vec<(String, usize)> = Vec::new();
+    for lag in 1..=16 {
+        let cname = format!("delta_rate_lag{lag}");
+        if let Some(c) = col_idx(&cname) {
+            lag_cols.push((cname, c));
+        } else {
+            break;
+        }
+    }
+    let mut ctrl_cols: Vec<(String, usize)> = Vec::new();
+    let mut control_names = Vec::new();
+    for (idx, h) in headers.iter().enumerate() {
+        if let Some(stripped) = h.strip_prefix("ctrl_") {
+            ctrl_cols.push((h.clone(), idx));
+            control_names.push(stripped.to_string());
+        }
+    }
+
+    let body = if first_nl < raw_bytes.len() {
+        &raw_bytes[first_nl + 1..]
+    } else {
+        return Err(DepositbetaError::EmptyInput {
+            context: "io::load_dss_panel_csv",
+        });
+    };
+    if body.is_empty() {
+        return Err(DepositbetaError::EmptyInput {
+            context: "io::load_dss_panel_csv",
+        });
+    }
+
+    // Fast parallel chunk parsing over newline-aligned slices via std::thread::scope.
+    // Returns Ok(None) if any quote byte or invalid UTF-8 is encountered (full RFC-4180 fallback).
+    let avail = thread::available_parallelism()
+        .map(|p| p.get())
+        .unwrap_or(1);
+    let n_threads = if body.len() < 512 * 1024 {
+        1
+    } else {
+        avail.clamp(1, 8)
+    };
+
+    let mut boundaries = Vec::with_capacity(n_threads + 1);
+    boundaries.push(0usize);
+    if n_threads > 1 {
+        let approx = body.len() / n_threads;
+        for t in 1..n_threads {
+            let start = (t * approx).max(*boundaries.last().unwrap_or(&0));
+            if start >= body.len() {
+                break;
+            }
+            if let Some(rel) = body[start..].iter().position(|&b| b == b'\n') {
+                boundaries.push(start + rel + 1);
+            } else {
+                break;
+            }
+        }
+    }
+    boundaries.push(body.len());
+
+    let lag_ref = lag_cols.as_slice();
+    let ctrl_ref = ctrl_cols.as_slice();
+    let parse_chunk = |chunk: &[u8]| -> Result<Option<Vec<DepositPanelObs>>> {
+        if chunk.contains(&b'"') {
+            return Ok(None);
+        }
+        let text = match std::str::from_utf8(chunk) {
+            Ok(s) => s,
+            Err(_) => return Ok(None),
+        };
+        let est = (chunk.len() / 140).max(16);
+        let mut local = Vec::with_capacity(est);
+        let mut spans: Vec<(usize, usize)> = Vec::with_capacity(expected_cols);
+        let mut line_num = 1usize;
+
+        for raw_line in text.split('\n') {
+            line_num += 1;
+            let trimmed = raw_line.strip_suffix('\r').unwrap_or(raw_line);
+            if trimmed.is_empty() {
+                continue;
+            }
+            let tb = trimmed.as_bytes();
+            spans.clear();
+            let mut start = 0usize;
+            for (idx, &b) in tb.iter().enumerate() {
+                if b == b',' {
+                    spans.push((start, idx));
+                    start = idx + 1;
+                }
+            }
+            spans.push((start, tb.len()));
+            if spans.len() != expected_cols {
+                return Err(DepositbetaError::ParseError {
+                    line: line_num,
+                    column: format!("{}", spans.len()),
+                    detail: format!("expected {expected_cols} columns, found {}", spans.len()),
+                });
+            }
+            let cell = |col: usize| -> &str {
+                let (a, b) = spans[col];
+                &trimmed[a..b]
+            };
+
+            let bank_id = parse_req_u64(cell(idx_bank), line_num, "bank_id")?;
+            let q_i64 = parse_req_i64(cell(idx_qtr), line_num, "quarter_id")?;
+            let quarter_id = i32::try_from(q_i64).map_err(|_| DepositbetaError::ParseError {
+                line: line_num,
+                column: "quarter_id".to_string(),
+                detail: format!("quarter_id {q_i64} out of i32 range"),
+            })?;
+            let outcome = parse_req_f64(cell(idx_out), line_num, "outcome")?;
+            let delta_rate = parse_req_f64(cell(idx_dr), line_num, "delta_rate")?;
+            let bank_hhi = parse_req_f64(cell(idx_hhi), line_num, "bank_hhi")?;
+            let weight = match idx_w {
+                Some(c) => parse_opt_f64(cell(c), line_num, "weight")?,
+                None => None,
+            };
+            let mut lagged_delta_rates = Vec::with_capacity(lag_ref.len());
+            for (cname, c) in lag_ref {
+                lagged_delta_rates.push(parse_req_f64(cell(*c), line_num, cname)?);
+            }
+            let mut controls = Vec::with_capacity(ctrl_ref.len());
+            for (cname, c) in ctrl_ref {
+                controls.push(parse_req_f64(cell(*c), line_num, cname)?);
+            }
+
+            local.push(DepositPanelObs {
+                bank_id,
+                quarter_id,
+                outcome,
+                delta_rate,
+                lagged_delta_rates,
+                bank_hhi,
+                weight,
+                controls,
+            });
+        }
+        Ok(Some(local))
+    };
+
+    let n_chunks = boundaries.len() - 1;
+    let observations = if n_chunks <= 1 {
+        let Some(obs) = parse_chunk(body)? else {
+            return Ok(None);
+        };
+        obs
+    } else {
+        let mut results: Vec<Option<Result<Option<Vec<DepositPanelObs>>>>> =
+            (0..n_chunks).map(|_| None).collect();
+        thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(n_chunks);
+            for (c_idx, slot) in results.iter_mut().enumerate() {
+                let slice = &body[boundaries[c_idx]..boundaries[c_idx + 1]];
+                handles.push(scope.spawn(move || {
+                    *slot = Some(parse_chunk(slice));
+                }));
+            }
+            for h in handles {
+                let _ = h.join();
+            }
+        });
+        let mut total_len = 0usize;
+        let mut parts = Vec::with_capacity(n_chunks);
+        for slot in results.into_iter().flatten() {
+            let Some(part) = slot? else {
+                return Ok(None);
+            };
+            total_len += part.len();
+            parts.push(part);
+        }
+        let mut merged = Vec::with_capacity(total_len);
+        for mut part in parts {
+            merged.append(&mut part);
+        }
+        merged
+    };
+
+    if observations.is_empty() {
+        return Err(DepositbetaError::EmptyInput {
+            context: "io::load_dss_panel_csv",
+        });
+    }
+
+    Ok(Some(DepositPanel {
+        observations,
+        control_names,
+    }))
 }
 
 /// Writes a DSS [`DepositPanel`] to a clean RFC-4180 CSV file for cross-language parity benchmarks.

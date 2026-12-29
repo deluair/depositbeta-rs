@@ -1130,6 +1130,95 @@ fn compute_bank_solvency_thresholds_unchecked(
     })
 }
 
+/// Internal unchecked per-bank critical shock threshold solver over contiguous SoA buckets.
+fn compute_bank_solvency_thresholds_flat(
+    bank: &BankBalanceSheet,
+    flat: &FlatBankBuckets,
+    b_local: usize,
+    config: &JmpsConfig,
+) -> Result<BankSolvencyThresholds> {
+    let start = flat.offsets[b_local];
+    let end = flat.offsets[b_local + 1];
+    let mut assets_acc = NeumaierSum::new();
+    assets_acc.add(bank.cash_and_reserves);
+    for &bv in &flat.book_value[start..end] {
+        assets_acc.add(bv);
+    }
+    let book_assets = assets_acc.total();
+    let scale = book_assets.max(1.0);
+    let total_dep = bank.insured_deposits + bank.uninsured_deposits;
+    let senior_w = if config.senior_secured_wholesale {
+        bank.secured_wholesale
+    } else {
+        0.0
+    };
+    let phi = config.fire_sale_haircut;
+    let monotone_guaranteed = !matches!(
+        config.pricing_model,
+        PricingModel::DurationConvexity {
+            enforce_monotone_convexity: false
+        }
+    ) && config.franchise_offset.weight == 0.0;
+
+    let critical_shock_mtm_equity = solve_critical_shock(
+        |dr| {
+            let (loss, d_loss) =
+                flat.eval_parallel_loss_and_deriv(b_local, dr, config.pricing_model)?;
+            let (f_df, df_dr) = franchise_factor_and_deriv(bank, dr, config);
+            let g = bank.book_equity - loss + f_df * total_dep;
+            let dg = -d_loss + df_dr * total_dep;
+            Ok((g, dg))
+        },
+        config.max_critical_shock,
+        config.root_tolerance,
+        scale,
+        monotone_guaranteed,
+    )?;
+
+    let solve_for_run = |s: f64| -> Result<Option<f64>> {
+        let withdraw = s * bank.uninsured_deposits;
+        let cash_shortfall = (withdraw - bank.cash_and_reserves).max(0.0);
+        let fire_sale = if phi > 0.0 {
+            (phi / (1.0 - phi)) * cash_shortfall
+        } else {
+            0.0
+        };
+        let stay_dep = bank.insured_deposits + (1.0 - s) * bank.uninsured_deposits;
+        let fixed_claims = senior_w + withdraw + fire_sale + bank.insured_deposits;
+
+        solve_critical_shock(
+            |dr| {
+                let (loss, d_loss) =
+                    flat.eval_parallel_loss_and_deriv(b_local, dr, config.pricing_model)?;
+                let (f_df, df_dr) = franchise_factor_and_deriv(bank, dr, config);
+                let mtm_assets = (book_assets - loss).max(0.0);
+                let d_mtm_assets = if book_assets - loss > 0.0 {
+                    -d_loss
+                } else {
+                    0.0
+                };
+                let g = mtm_assets + f_df * stay_dep - fixed_claims;
+                let dg = d_mtm_assets + df_dr * stay_dep;
+                Ok((g, dg))
+            },
+            config.max_critical_shock,
+            config.root_tolerance,
+            scale,
+            monotone_guaranteed,
+        )
+    };
+
+    let critical_shock_run_50pct = solve_for_run(0.50)?;
+    let critical_shock_run_100pct = solve_for_run(1.00)?;
+
+    Ok(BankSolvencyThresholds {
+        bank_id: bank.bank_id,
+        critical_shock_mtm_equity,
+        critical_shock_run_50pct,
+        critical_shock_run_100pct,
+    })
+}
+
 /// Computes exact parallel critical rate-shock thresholds ($\Delta r_i^{\text{MTM}}$,
 /// $\Delta r_i^*(0.50)$, $\Delta r_i^*(1.00)$) for a single bank via safeguarded Brent–Newton root-finding.
 pub fn compute_bank_solvency_thresholds(
@@ -1142,7 +1231,7 @@ pub fn compute_bank_solvency_thresholds(
 }
 
 /// Computes exact parallel critical rate-shock thresholds across an entire banking system
-/// in parallel via `std::thread::scope` (respecting `config.num_threads` and `std::thread::available_parallelism()`).
+/// in parallel via `std::thread::scope` over contiguous flat SoA bucket arrays.
 pub fn compute_system_solvency_thresholds(
     banks: &[BankBalanceSheet],
     config: &JmpsConfig,
@@ -1168,9 +1257,12 @@ pub fn compute_system_solvency_thresholds(
     };
 
     if n_threads <= 1 {
+        let flat = FlatBankBuckets::from_banks(banks);
         let mut out = Vec::with_capacity(n_banks);
-        for bank in banks {
-            out.push(compute_bank_solvency_thresholds_unchecked(bank, config)?);
+        for (b_local, bank) in banks.iter().enumerate() {
+            out.push(compute_bank_solvency_thresholds_flat(
+                bank, &flat, b_local, config,
+            )?);
         }
         return Ok(out);
     }
@@ -1189,9 +1281,10 @@ pub fn compute_system_solvency_thresholds(
             let end = (start + chunk_size).min(n_banks);
             let slice = &banks[start..end];
             handles.push(scope.spawn(move || {
+                let flat = FlatBankBuckets::from_banks(slice);
                 let mut local = Vec::with_capacity(slice.len());
-                for bank in slice {
-                    match compute_bank_solvency_thresholds_unchecked(bank, config) {
+                for (b_local, bank) in slice.iter().enumerate() {
+                    match compute_bank_solvency_thresholds_flat(bank, &flat, b_local, config) {
                         Ok(t) => local.push(t),
                         Err(e) => {
                             *slot = Some(Err(e));
@@ -1361,7 +1454,7 @@ impl FlatBankBuckets {
                 }
             }
             PricingModel::DurationConvexity {
-                enforce_monotone_convexity,
+                enforce_monotone_convexity: true,
             } => {
                 let half_dr2 = 0.5 * dr * dr;
                 for idx in start..end {
@@ -1372,12 +1465,34 @@ impl FlatBankBuckets {
                     }
                     let d = self.modified_duration[idx];
                     let c = self.convexity[idx];
-                    let u = if enforce_monotone_convexity && c > 0.0 && dr > 0.0 && dr > d / c {
+                    let u = if c > 0.0 && dr > 0.0 && dr > d / c {
                         let dr_eff = d / c;
                         d * dr_eff - 0.5 * c * dr_eff * dr_eff
                     } else {
                         d * dr - c * half_dr2
                     };
+                    let loss = if u >= 1.0 { a } else { a * u };
+                    match tag {
+                        1 => htm.add(loss),
+                        2 => afs.add(loss),
+                        3 => loans.add(loss),
+                        _ => other.add(loss),
+                    }
+                }
+            }
+            PricingModel::DurationConvexity {
+                enforce_monotone_convexity: false,
+            } => {
+                let half_dr2 = 0.5 * dr * dr;
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    if tag == 0 || a == 0.0 {
+                        continue;
+                    }
+                    let d = self.modified_duration[idx];
+                    let c = self.convexity[idx];
+                    let u = d * dr - c * half_dr2;
                     let loss = if u >= 1.0 { a } else { a * u };
                     match tag {
                         1 => htm.add(loss),
@@ -1454,6 +1569,161 @@ impl FlatBankBuckets {
         }
 
         Ok((htm.total(), afs.total(), loans.total(), other.total()))
+    }
+
+    /// Evaluates `(total_loss, d_total_loss / d_dr)` for bank `bank_local_idx` under
+    /// parallel shock `dr` with `PricingModel` hoisted outside the bucket loop.
+    #[inline]
+    fn eval_parallel_loss_and_deriv(
+        &self,
+        bank_local_idx: usize,
+        dr: f64,
+        model: PricingModel,
+    ) -> Result<(f64, f64)> {
+        let start = self.offsets[bank_local_idx];
+        let end = self.offsets[bank_local_idx + 1];
+        let mut loss_acc = NeumaierSum::new();
+        let mut deriv_acc = NeumaierSum::new();
+
+        match model {
+            PricingModel::ModifiedDuration => {
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    if tag == 0 || a == 0.0 {
+                        continue;
+                    }
+                    let d = self.modified_duration[idx];
+                    let u = d * dr;
+                    if u >= 1.0 {
+                        loss_acc.add(a);
+                    } else {
+                        loss_acc.add(a * u);
+                        deriv_acc.add(a * d);
+                    }
+                }
+            }
+            PricingModel::DurationConvexity {
+                enforce_monotone_convexity: true,
+            } => {
+                let half_dr2 = 0.5 * dr * dr;
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    if tag == 0 || a == 0.0 {
+                        continue;
+                    }
+                    let d = self.modified_duration[idx];
+                    let c = self.convexity[idx];
+                    let clamped = c > 0.0 && dr > 0.0 && dr > d / c;
+                    let dr_eff = if clamped { d / c } else { dr };
+                    let u = if clamped {
+                        d * dr_eff - 0.5 * c * dr_eff * dr_eff
+                    } else {
+                        d * dr - c * half_dr2
+                    };
+                    if u >= 1.0 {
+                        loss_acc.add(a);
+                    } else {
+                        loss_acc.add(a * u);
+                        if !clamped {
+                            deriv_acc.add(a * (d - c * dr_eff));
+                        }
+                    }
+                }
+            }
+            PricingModel::DurationConvexity {
+                enforce_monotone_convexity: false,
+            } => {
+                let half_dr2 = 0.5 * dr * dr;
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    if tag == 0 || a == 0.0 {
+                        continue;
+                    }
+                    let d = self.modified_duration[idx];
+                    let c = self.convexity[idx];
+                    let u = d * dr - c * half_dr2;
+                    if u >= 1.0 {
+                        loss_acc.add(a);
+                    } else {
+                        loss_acc.add(a * u);
+                        deriv_acc.add(a * (d - c * dr));
+                    }
+                }
+            }
+            PricingModel::ExactZeroCoupon => {
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    let t = self.maturity_years[idx];
+                    if tag == 0 || a == 0.0 || t == 0.0 {
+                        continue;
+                    }
+                    let y0 = self.baseline_yield[idx];
+                    let denom = 1.0 + y0 + dr;
+                    if denom <= 0.0 {
+                        return Err(DepositbetaError::NumericalInstability {
+                            context: "jmps::ExactZeroCoupon",
+                            detail: format!(
+                                "non-positive discount denominator 1 + y0 + dr = {denom:.3e}"
+                            ),
+                        });
+                    }
+                    let x = -t * (dr / (1.0 + y0)).ln_1p();
+                    let one_minus_p = -x.exp_m1();
+                    let p = x.exp();
+                    loss_acc.add(a * one_minus_p);
+                    deriv_acc.add(a * (t / denom) * p);
+                }
+            }
+            PricingModel::ExactParCoupon => {
+                for idx in start..end {
+                    let tag = self.class_tag[idx];
+                    let a = self.book_value[idx];
+                    let t = self.maturity_years[idx];
+                    if tag == 0 || a == 0.0 || t == 0.0 {
+                        continue;
+                    }
+                    let c_rate = self.baseline_yield[idx];
+                    let n = 2.0 * t;
+                    let y = c_rate + dr;
+                    let z = 1.0 + 0.5 * y;
+                    if z <= 0.0 {
+                        return Err(DepositbetaError::NumericalInstability {
+                            context: "jmps::ExactParCoupon",
+                            detail: format!(
+                                "non-positive semiannual discount factor 1 + y/2 = {z:.3e}"
+                            ),
+                        });
+                    }
+                    if y.abs() <= 1e-10 {
+                        let one_minus_p = -0.5 * n * c_rate;
+                        let dp_dy = -0.5 * n * (1.0 + 0.25 * (n + 1.0) * c_rate);
+                        loss_acc.add(a * one_minus_p);
+                        deriv_acc.add(-a * dp_dy);
+                    } else {
+                        let neg_n_ln_z = -n * (0.5 * y).ln_1p();
+                        let one_minus_z_neg_n = -neg_n_ln_z.exp_m1();
+                        let one_minus_p = (dr / y) * one_minus_z_neg_n;
+                        let dp_dy = if y.abs() <= 1e-5 {
+                            let d1 = -0.5 * n * (1.0 + 0.25 * (n + 1.0) * c_rate);
+                            let d2 = 0.25 * n * (n + 1.0) * (1.0 + ((n + 2.0) / 6.0) * c_rate);
+                            d1 + d2 * y
+                        } else {
+                            let z_neg_n = neg_n_ln_z.exp();
+                            let z_neg_np1 = z_neg_n / z;
+                            -(c_rate / (y * y)) * one_minus_z_neg_n
+                                + 0.5 * n * z_neg_np1 * (c_rate / y - 1.0)
+                        };
+                        loss_acc.add(a * one_minus_p);
+                        deriv_acc.add(-a * dp_dy);
+                    }
+                }
+            }
+        }
+        Ok((loss_acc.total(), deriv_acc.total()))
     }
 }
 
